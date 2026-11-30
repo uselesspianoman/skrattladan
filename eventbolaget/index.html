@@ -1,0 +1,953 @@
+<title>Eventbolaget</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: marketplace landing page. Hero pairs a search with a live "produktionsplan" (the event's build sheet),
+   then categories → filterable supplier listings → process → supplier pitch → FAQ. One request basket collects suppliers. */
+:root {
+  --bg: #F3F5F9;
+  --surface: #FFFFFF;
+  --surface-2: #EAEEF5;
+  --ink: #11162A;
+  --muted: #586079;
+  --line: #DCE1EB;
+  --accent: #2443F0;
+  --accent-hover: #1B36D0;
+  --accent-ink: #FFFFFF;
+  --accent-soft: #E4E9FE;
+  --spot: #FFC93C;
+  --spot-ink: #2A2000;
+  --ok: #17855A;
+  --ok-soft: #DDF3EA;
+  --wait: #9A5F00;
+  --wait-soft: #FDF0D6;
+  --band-bg: #11162A;
+  --band-fg: #EEF1F8;
+  --band-muted: #A3ABC2;
+  --band-line: #2A3250;
+  --media-s: 72%;
+  --media-l: 93%;
+  --media-ink-l: 34%;
+  --shadow: 0 1px 2px rgba(17,22,42,.06), 0 12px 32px -12px rgba(17,22,42,.18);
+  --overlay: rgba(17,22,42,.45);
+
+  --f-display: "Familjen Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --f-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+
+  --r-sm: 8px;
+  --r-md: 14px;
+  --r-lg: 22px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0C1020; --surface: #141A2E; --surface-2: #1B2239; --ink: #EDF0F8; --muted: #9AA3BB; --line: #262E48;
+    --accent: #7088FF; --accent-hover: #8A9DFF; --accent-ink: #0C1020; --accent-soft: #1C2550;
+    --spot: #FFD45E; --spot-ink: #2A2000; --ok: #45CC94; --ok-soft: #133628; --wait: #F2B64E; --wait-soft: #3A2C10;
+    --band-bg: #182042; --band-fg: #EEF1F8; --band-muted: #A9B1CC; --band-line: #2D3766;
+    --media-s: 34%; --media-l: 19%; --media-ink-l: 74%;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 14px 36px -12px rgba(0,0,0,.6); --overlay: rgba(0,0,0,.6);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0C1020; --surface: #141A2E; --surface-2: #1B2239; --ink: #EDF0F8; --muted: #9AA3BB; --line: #262E48;
+  --accent: #7088FF; --accent-hover: #8A9DFF; --accent-ink: #0C1020; --accent-soft: #1C2550;
+  --spot: #FFD45E; --spot-ink: #2A2000; --ok: #45CC94; --ok-soft: #133628; --wait: #F2B64E; --wait-soft: #3A2C10;
+  --band-bg: #182042; --band-fg: #EEF1F8; --band-muted: #A9B1CC; --band-line: #2D3766;
+  --media-s: 34%; --media-l: 19%; --media-ink-l: 74%;
+  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 14px 36px -12px rgba(0,0,0,.6); --overlay: rgba(0,0,0,.6);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; scroll-padding-top: 84px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { animation: none !important; transition: none !important; } }
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: var(--f-body); font-size: 16px; line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+h1, h2, h3 { font-family: var(--f-display); line-height: 1.08; margin: 0; text-wrap: balance; letter-spacing: -0.02em; }
+p { margin: 0; }
+a { color: inherit; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+.mono { font-family: var(--f-mono); font-size: 12px; letter-spacing: .04em; }
+.eyebrow { font-family: var(--f-mono); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+
+.wrap {
+  max-width: 1200px; margin-inline: auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+@media (min-width: 720px) { .wrap { padding-left: max(32px, env(safe-area-inset-left, 0px)); padding-right: max(32px, env(safe-area-inset-right, 0px)); } }
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  border: 1px solid transparent; border-radius: 999px; padding: 11px 20px;
+  font-weight: 600; font-size: 15px; cursor: pointer; text-decoration: none; white-space: nowrap;
+  transition: background .15s, border-color .15s, transform .15s;
+}
+.btn:active { transform: translateY(1px); }
+.btn-primary { background: var(--accent); color: var(--accent-ink); }
+.btn-primary:hover { background: var(--accent-hover); }
+.btn-ghost { background: transparent; border-color: var(--line); color: var(--ink); }
+.btn-ghost:hover { border-color: var(--ink); }
+.btn-spot { background: var(--spot); color: var(--spot-ink); }
+.btn-spot:hover { filter: brightness(1.05); }
+.btn svg { width: 18px; height: 18px; }
+
+/* Header */
+.site-header {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: saturate(1.4) blur(12px); -webkit-backdrop-filter: saturate(1.4) blur(12px);
+  border-bottom: 1px solid var(--line);
+}
+.nav { display: flex; align-items: center; gap: 24px; height: 68px; }
+.logo { display: flex; align-items: center; gap: 10px; text-decoration: none; font-family: var(--f-display); font-weight: 700; font-size: 21px; letter-spacing: -0.02em; }
+.logo-mark { width: 30px; height: 30px; border-radius: 9px; background: var(--accent); display: grid; place-items: center; }
+.logo-mark svg { width: 18px; height: 18px; color: var(--accent-ink); }
+.proto { font-family: var(--f-mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; background: var(--spot); color: var(--spot-ink); font-weight: 500; }
+.nav-links { display: flex; gap: 22px; margin-left: 12px; }
+.nav-links a { text-decoration: none; color: var(--muted); font-weight: 500; font-size: 15px; }
+.nav-links a:hover { color: var(--ink); }
+.nav-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.basket-btn { position: relative; }
+.badge {
+  min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--spot); color: var(--spot-ink);
+  font-size: 12px; font-weight: 700; display: inline-grid; place-items: center; font-variant-numeric: tabular-nums;
+}
+@media (max-width: 900px) { .nav-links, .hide-sm { display: none; } .nav { gap: 12px; } }
+@media (max-width: 420px) { .proto { display: none; } .basket-btn .lbl { display: none; } }
+
+/* Hero */
+.hero { padding-block: 56px 72px; }
+.hero-grid { display: grid; grid-template-columns: 1.08fr .92fr; gap: 56px; align-items: center; }
+.hero-copy { min-width: 0; display: flex; flex-direction: column; gap: 22px; }
+.hero h1 { font-size: clamp(40px, 6.2vw, 74px); font-weight: 700; letter-spacing: -0.035em; }
+.hero h1 .hl { position: relative; white-space: nowrap; }
+.hero h1 .hl::after { content: ""; position: absolute; left: -2px; right: -4px; bottom: .08em; height: .26em; background: var(--spot); z-index: -1; border-radius: 3px; }
+.hero h1 { position: relative; z-index: 0; }
+.lede { font-size: 19px; color: var(--muted); max-width: 33em; }
+
+.search {
+  display: grid; grid-template-columns: 1.3fr 1fr 1fr .7fr auto; gap: 0;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg);
+  padding: 6px; box-shadow: var(--shadow); margin-top: 6px;
+}
+.field { display: flex; flex-direction: column; gap: 2px; padding: 8px 14px; border-right: 1px solid var(--line); min-width: 0; }
+.field:nth-last-child(2) { border-right: 0; }
+.field label { font-size: 11.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.field select, .field input { border: 0; background: transparent; padding: 2px 0; font-size: 15px; font-weight: 500; outline: none; width: 100%; min-width: 0; }
+.field:focus-within { background: var(--surface-2); border-radius: 12px; }
+.search .btn { border-radius: 16px; padding: 0 22px; }
+@media (max-width: 1440px) {
+  .search { grid-template-columns: 1fr 1fr; }
+  .field { border-right: 0; border-bottom: 1px solid var(--line); }
+  .field:nth-child(odd) { border-right: 1px solid var(--line); }
+  .search .btn { grid-column: 1 / -1; padding: 13px; margin-top: 6px; }
+}
+.popular { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; color: var(--muted); font-size: 14px; }
+.chip {
+  border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 6px 13px;
+  font-size: 14px; font-weight: 500; cursor: pointer; color: var(--ink); transition: border-color .15s, background .15s;
+}
+.chip:hover { border-color: var(--ink); }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+/* Production plan card */
+.plan-stage { position: relative; min-width: 0; padding: 18px 0 34px; }
+.plan {
+  position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg);
+  box-shadow: var(--shadow); overflow: hidden;
+}
+.plan-head { padding: 18px 22px 16px; border-bottom: 1px dashed var(--line); display: flex; flex-direction: column; gap: 6px; }
+.plan-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--muted); }
+.plan-head h3 { font-size: 22px; }
+.plan-meta { color: var(--muted); font-size: 14px; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.plan-rows { list-style: none; margin: 0; padding: 6px 0; }
+.plan-row { display: grid; grid-template-columns: 34px 1fr auto; gap: 12px; align-items: center; padding: 10px 22px; }
+.plan-row + .plan-row { border-top: 1px solid var(--line); }
+.plan-ico { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: hsl(var(--h) var(--media-s) var(--media-l)); color: hsl(var(--h) 60% var(--media-ink-l)); }
+.plan-ico svg { width: 18px; height: 18px; }
+.plan-row b { display: block; font-size: 14.5px; font-weight: 600; }
+.plan-row span.sub { display: block; font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plan-row > div { min-width: 0; }
+.status { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+.status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.st-ok { background: var(--ok-soft); color: var(--ok); }
+.st-wait { background: var(--wait-soft); color: var(--wait); }
+.st-new { background: var(--accent-soft); color: var(--accent); }
+.plan-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 22px; background: var(--surface-2); flex-wrap: wrap; }
+.plan-foot .total { font-family: var(--f-display); font-weight: 700; font-size: 20px; font-variant-numeric: tabular-nums; }
+.plan-foot .note { font-size: 13px; color: var(--muted); }
+.toast {
+  position: absolute; right: -14px; bottom: 0; width: min(290px, 82%);
+  background: var(--ink); color: var(--bg); border-radius: var(--r-md); padding: 12px 14px;
+  display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: center; box-shadow: var(--shadow);
+  animation: pop .6s .9s cubic-bezier(.2,.9,.3,1.2) both;
+}
+.toast .dot { width: 28px; height: 28px; border-radius: 50%; background: var(--spot); color: var(--spot-ink); display: grid; place-items: center; }
+.toast .dot svg { width: 15px; height: 15px; }
+.toast b { display: block; font-size: 13.5px; }
+.toast span { font-size: 12.5px; opacity: .75; }
+@keyframes pop { from { transform: translateY(10px) scale(.96); opacity: .0; } to { transform: none; opacity: 1; } }
+.tape {
+  position: absolute; top: 2px; left: 28px; z-index: 2; transform: rotate(-3deg);
+  background: var(--spot); color: var(--spot-ink); font-family: var(--f-mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase;
+  padding: 5px 12px; font-weight: 500; box-shadow: 0 2px 6px rgba(0,0,0,.12);
+}
+@media (max-width: 960px) { .hero-grid { grid-template-columns: 1fr; gap: 40px; } .toast { right: 8px; } }
+@media (max-width: 560px) { .hero { padding-block: 32px 48px; } .lede { font-size: 17px; } .plan-row { padding: 10px 16px; } .plan-head, .plan-foot { padding-inline: 16px; } }
+
+/* Proof strip */
+.proof { border-block: 1px solid var(--line); background: var(--surface); }
+.proof-grid { display: grid; grid-template-columns: repeat(4, 1fr); }
+.proof-item { padding-block: 26px; padding-inline: 20px; display: flex; flex-direction: column; gap: 2px; }
+.proof-item + .proof-item { border-left: 1px solid var(--line); }
+.proof-item:first-child { padding-left: 0; }
+.proof-num { font-family: var(--f-display); font-weight: 700; font-size: 34px; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.proof-lbl { color: var(--muted); font-size: 14px; }
+@media (max-width: 760px) {
+  .proof-grid { grid-template-columns: 1fr 1fr; }
+  .proof-item { padding-inline: 0 12px; }
+  .proof-item:nth-child(3) { border-left: 0; }
+  .proof-item:nth-child(n+3) { border-top: 1px solid var(--line); }
+  .proof-item:nth-child(even) { padding-left: 16px; }
+}
+
+/* Sections */
+.section { padding-block: 88px; }
+.section-head { display: flex; justify-content: space-between; align-items: end; gap: 24px; flex-wrap: wrap; margin-bottom: 36px; }
+.section-head > div { display: flex; flex-direction: column; gap: 12px; max-width: 640px; }
+.section h2 { font-size: clamp(30px, 4vw, 46px); font-weight: 700; }
+.section-head p { color: var(--muted); font-size: 17px; }
+@media (max-width: 560px) { .section { padding-block: 60px; } }
+
+/* Categories */
+.cats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+.cat {
+  --h: 220;
+  display: flex; flex-direction: column; gap: 14px; align-items: flex-start; text-align: left;
+  padding: 18px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--surface);
+  cursor: pointer; transition: border-color .15s, transform .15s, box-shadow .15s;
+}
+.cat:hover { border-color: hsl(var(--h) 60% var(--media-ink-l)); transform: translateY(-2px); box-shadow: var(--shadow); }
+.cat[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.cat-ico { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: hsl(var(--h) var(--media-s) var(--media-l)); color: hsl(var(--h) 60% var(--media-ink-l)); }
+.cat-ico svg { width: 24px; height: 24px; }
+.cat b { font-size: 16px; font-weight: 600; display: block; }
+.cat .mono { color: var(--muted); }
+@media (max-width: 1000px) { .cats { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 620px) { .cats { grid-template-columns: 1fr 1fr; } .cat { padding: 14px; } }
+
+/* Listings */
+.market { background: var(--surface-2); }
+.toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 18px; }
+.toolbar .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; flex: 1 1 100%; min-width: 0; scrollbar-width: thin; }
+.toolbar .chip { flex: none; }
+.toolbar-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; width: 100%; }
+.input {
+  border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 9px 16px; font-size: 15px; min-width: 0;
+}
+.input:focus { outline: none; border-color: var(--accent); }
+.search-input { flex: 1 1 240px; }
+.result-count { margin-left: auto; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+@media (max-width: 1000px) { .grid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 640px) { .grid { grid-template-columns: 1fr; } .result-count { margin-left: 0; } }
+.card { --h: 220; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
+.card-media {
+  height: 140px; position: relative; display: grid; place-items: center;
+  background:
+    repeating-linear-gradient(45deg, transparent 0 14px, hsl(var(--h) var(--media-s) calc(var(--media-l) - 3%)) 14px 15px),
+    repeating-linear-gradient(-45deg, transparent 0 14px, hsl(var(--h) var(--media-s) calc(var(--media-l) - 3%)) 14px 15px),
+    hsl(var(--h) var(--media-s) var(--media-l));
+  color: hsl(var(--h) 60% var(--media-ink-l));
+}
+.card-media svg { width: 54px; height: 54px; stroke-width: 1.4; }
+.card-media .tag { position: absolute; top: 12px; left: 12px; background: var(--surface); color: var(--ink); border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 600; }
+.card-media .spec { position: absolute; bottom: 10px; right: 12px; color: hsl(var(--h) 60% var(--media-ink-l)); }
+.card-body { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+.card-title { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.card-title h3 { font-size: 19px; letter-spacing: -0.015em; }
+.rating { display: inline-flex; gap: 4px; align-items: center; font-size: 14px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rating svg { width: 14px; height: 14px; color: var(--spot); fill: var(--spot); stroke: none; }
+.rating small { color: var(--muted); font-weight: 400; }
+.card-desc { color: var(--muted); font-size: 14.5px; }
+.card-meta { display: flex; gap: 6px; flex-wrap: wrap; }
+.pill { font-size: 12.5px; padding: 3px 9px; border-radius: 999px; background: var(--surface-2); color: var(--muted); }
+.card-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line); }
+.price { font-size: 14px; color: var(--muted); }
+.price b { color: var(--ink); font-size: 17px; font-variant-numeric: tabular-nums; }
+.add-btn { padding: 8px 14px; font-size: 14px; }
+.add-btn[aria-pressed="true"] { background: var(--ok-soft); color: var(--ok); }
+.empty { grid-column: 1 / -1; text-align: center; padding: 48px 16px; color: var(--muted); border: 1px dashed var(--line); border-radius: var(--r-lg); background: var(--surface); }
+
+/* How it works */
+.tabs { display: inline-flex; padding: 4px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); }
+.tab { border: 0; background: transparent; padding: 9px 18px; border-radius: 999px; font-weight: 600; font-size: 14.5px; cursor: pointer; color: var(--muted); }
+.tab[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.steps { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; counter-reset: s; }
+.step { position: relative; padding: 26px 24px 0 0; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.step::before {
+  counter-increment: s; content: counter(s);
+  width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
+  font-family: var(--f-display); font-weight: 700; font-size: 18px;
+  background: var(--surface); border: 2px solid var(--ink); position: relative; z-index: 1;
+}
+.step::after { content: ""; position: absolute; top: 46px; left: 40px; right: 0; height: 2px; background: repeating-linear-gradient(90deg, var(--line) 0 8px, transparent 8px 14px); }
+.step:last-child::after { display: none; }
+.step h3 { font-size: 20px; }
+.step p { color: var(--muted); font-size: 15px; }
+.step .mono { color: var(--accent); }
+@media (max-width: 860px) {
+  .steps { grid-template-columns: 1fr; gap: 0; }
+  .step { padding: 0 0 28px 60px; }
+  .step::before { position: absolute; left: 0; top: 0; }
+  .step::after { top: 44px; bottom: 4px; left: 19px; right: auto; width: 2px; height: auto; background: repeating-linear-gradient(180deg, var(--line) 0 8px, transparent 8px 14px); }
+  .step:last-child { padding-bottom: 0; }
+}
+
+/* Case */
+.case { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; background: var(--surface); }
+.case-visual {
+  position: relative; min-height: 320px; background: var(--surface-2);
+  display: grid; place-items: center; padding: 28px;
+}
+.floor { width: 100%; max-width: 440px; aspect-ratio: 4 / 3; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(6, 1fr); gap: 5px; }
+.booth { border-radius: 4px; background: var(--surface); border: 1px solid var(--line); font-family: var(--f-mono); font-size: 9px; color: var(--muted); display: grid; place-items: center; }
+.booth.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.booth.big { grid-column: span 2; grid-row: span 2; }
+.aisle { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; font-family: var(--f-mono); font-size: 10px; letter-spacing: .2em; color: var(--muted); text-transform: uppercase; }
+.case-body { padding: 40px; display: flex; flex-direction: column; gap: 18px; justify-content: center; min-width: 0; }
+.case-body blockquote { margin: 0; font-family: var(--f-display); font-size: clamp(21px, 2.3vw, 27px); line-height: 1.25; font-weight: 600; letter-spacing: -0.015em; }
+.case-body cite { font-style: normal; color: var(--muted); font-size: 14px; }
+.case-stats { display: flex; gap: 28px; flex-wrap: wrap; padding-top: 16px; border-top: 1px solid var(--line); }
+.case-stats div { display: flex; flex-direction: column; }
+.case-stats b { font-family: var(--f-display); font-size: 28px; font-variant-numeric: tabular-nums; }
+.case-stats span { color: var(--muted); font-size: 13.5px; }
+@media (max-width: 860px) { .case { grid-template-columns: 1fr; } .case-body { padding: 26px 22px; } .case-visual { min-height: 0; padding: 22px 16px; } }
+
+/* Supplier band */
+.band { background: var(--band-bg); color: var(--band-fg); }
+.band .eyebrow { color: var(--spot); }
+.band-grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: 56px; align-items: start; }
+.band-grid > * { min-width: 0; }
+.band h2 { color: var(--band-fg); }
+.band p.lead { color: var(--band-muted); font-size: 18px; margin-top: 16px; max-width: 34em; }
+.perks { list-style: none; padding: 0; margin: 32px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 24px 32px; }
+.perks li { display: flex; flex-direction: column; gap: 4px; padding-top: 16px; border-top: 1px solid var(--band-line); }
+.perks b { font-size: 16px; }
+.perks span { color: var(--band-muted); font-size: 14.5px; }
+.perks .big { font-family: var(--f-display); font-size: 34px; color: var(--spot); font-weight: 700; letter-spacing: -0.02em; line-height: 1; margin-bottom: 4px; font-variant-numeric: tabular-nums; }
+.signup { background: var(--surface); color: var(--ink); border-radius: var(--r-lg); padding: 28px; display: flex; flex-direction: column; gap: 14px; box-shadow: var(--shadow); }
+.signup h3 { font-size: 22px; }
+.form-row { display: flex; flex-direction: column; gap: 6px; }
+.form-row label { font-size: 13.5px; font-weight: 600; }
+.form-row input, .form-row select, .form-row textarea {
+  border: 1px solid var(--line); background: var(--bg); border-radius: 10px; padding: 11px 13px; font-size: 15px; width: 100%; min-width: 0;
+}
+.form-row input:focus, .form-row select:focus, .form-row textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.form-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.fine { font-size: 12.5px; color: var(--muted); }
+.success { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.success .check { width: 44px; height: 44px; border-radius: 50%; background: var(--ok-soft); color: var(--ok); display: grid; place-items: center; }
+.success .check svg { width: 22px; height: 22px; }
+@media (max-width: 900px) { .band-grid { grid-template-columns: 1fr; gap: 40px; } }
+@media (max-width: 520px) { .perks { grid-template-columns: 1fr; } .form-2 { grid-template-columns: 1fr; } .signup { padding: 22px 18px; } }
+
+/* FAQ */
+.faq-grid { display: grid; grid-template-columns: .8fr 1.2fr; gap: 56px; }
+.faq-grid > * { min-width: 0; }
+.faq details { border-bottom: 1px solid var(--line); }
+.faq details:first-child { border-top: 1px solid var(--line); }
+.faq summary { list-style: none; cursor: pointer; padding: 20px 40px 20px 0; position: relative; font-weight: 600; font-size: 17px; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: "+"; position: absolute; right: 4px; top: 50%; transform: translateY(-50%); font-family: var(--f-display); font-size: 26px; font-weight: 500; color: var(--accent); transition: transform .2s; }
+.faq details[open] summary::after { transform: translateY(-50%) rotate(45deg); }
+.faq details p { padding: 0 40px 22px 0; color: var(--muted); max-width: 62ch; }
+@media (max-width: 860px) { .faq-grid { grid-template-columns: 1fr; gap: 28px; } }
+
+/* Footer */
+.footer { border-top: 1px solid var(--line); padding-block: 48px 40px; }
+.foot-grid { display: grid; grid-template-columns: 1.4fr repeat(3, 1fr); gap: 32px; }
+.foot-grid > * { min-width: 0; }
+.foot-grid h4 { margin: 0 0 12px; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
+.foot-grid ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 15px; }
+.foot-grid a { text-decoration: none; }
+.foot-grid a:hover { color: var(--accent); }
+.foot-about { display: flex; flex-direction: column; gap: 14px; color: var(--muted); font-size: 15px; max-width: 32ch; }
+.foot-bottom { margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: var(--muted); font-size: 13.5px; }
+@media (max-width: 760px) { .foot-grid { grid-template-columns: 1fr 1fr; } .foot-about { grid-column: 1 / -1; } }
+
+/* Drawer */
+.overlay { position: fixed; inset: 0; background: var(--overlay); z-index: 40; opacity: 0; transition: opacity .2s; }
+.overlay.show { opacity: 1; }
+.drawer {
+  position: fixed; top: 0; right: 0; bottom: 0; z-index: 41; width: min(460px, 100%);
+  background: var(--surface); border-left: 1px solid var(--line);
+  display: flex; flex-direction: column;
+  padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); padding-right: env(safe-area-inset-right, 0px);
+  transform: translateX(100%); transition: transform .28s cubic-bezier(.2,.8,.2,1);
+}
+.drawer.show { transform: none; }
+.drawer-head { display: flex; justify-content: space-between; align-items: center; padding: 20px 22px; border-bottom: 1px solid var(--line); }
+.drawer-head h3 { font-size: 21px; }
+.icon-btn { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line); background: transparent; display: grid; place-items: center; cursor: pointer; }
+.icon-btn:hover { border-color: var(--ink); }
+.icon-btn svg { width: 18px; height: 18px; }
+.drawer-body { flex: 1; overflow-y: auto; padding: 20px 22px; display: flex; flex-direction: column; gap: 18px; }
+.basket { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.basket li { --h: 220; display: grid; grid-template-columns: 36px 1fr auto; gap: 12px; align-items: center; padding: 10px; border: 1px solid var(--line); border-radius: 12px; }
+.basket li > div { min-width: 0; }
+.basket b { display: block; font-size: 14.5px; }
+.basket span { font-size: 13px; color: var(--muted); }
+.basket .plan-ico { width: 36px; height: 36px; }
+.link-btn { border: 0; background: none; color: var(--muted); font-size: 13px; cursor: pointer; text-decoration: underline; padding: 4px; }
+.link-btn:hover { color: var(--ink); }
+.drawer-empty { padding: 28px 18px; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: 12px; display: flex; flex-direction: column; gap: 12px; align-items: center; }
+.drawer-foot { padding: 16px 22px 20px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
+.drawer-foot .btn { width: 100%; padding: 13px; }
+.info { background: var(--accent-soft); color: var(--ink); border-radius: 12px; padding: 12px 14px; font-size: 13.5px; display: flex; gap: 10px; }
+.info svg { width: 18px; height: 18px; color: var(--accent); flex: none; margin-top: 1px; }
+</style>
+
+<!-- Icon sprite -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-lokal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V8l7-5 7 5v13M10 21v-5h4v5M9 11h.01M15 11h.01"/></symbol>
+    <symbol id="i-scen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20h20M4 20v-5h16v5M5 15V4M19 15V4M5 4h14M5 8l4-4M9 8l4-4M13 8l4-4M5 8h14"/></symbol>
+    <symbol id="i-ljud" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><circle cx="12" cy="14.5" r="3.5"/><circle cx="12" cy="6.5" r="1.3"/></symbol>
+    <symbol id="i-ljus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h8l2 6H6zM12 9v2M7 21l5-8 5 8M3 12l2 1M21 12l-2 1"/></symbol>
+    <symbol id="i-monter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V9h18v12M3 9l2-5h14l2 5M8 21v-6h8v6M7 4v5M17 4v5"/></symbol>
+    <symbol id="i-talt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20L12 4l10 16zM9 20l3-5 3 5M12 4V2"/></symbol>
+    <symbol id="i-mobler" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11V8a2 2 0 012-2h10a2 2 0 012 2v3M3 12a2 2 0 012 2v1h14v-1a2 2 0 114 0v4H1v-4a2 2 0 012-2zM5 18v2M19 18v2"/></symbol>
+    <symbol id="i-catering" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17a8 8 0 0116 0M2 17h20M12 9V7M10 7h4M3 20h18"/></symbol>
+    <symbol id="i-personal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0112 0M16 4.8a3.2 3.2 0 010 6.4M18.5 20a6 6 0 00-2.2-4.6"/></symbol>
+    <symbol id="i-transport" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h12v11H2zM14 9h4l4 4v3h-8"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v2h6V3M9 10h6M9 14h6M9 18h3"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+    <symbol id="i-logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h10M4 18h16"/></symbol>
+  </defs>
+</svg>
+
+<header class="site-header">
+  <div class="wrap nav">
+    <a class="logo" href="#top" aria-label="Eventbolaget, till startsidan">
+      <span class="logo-mark"><svg><use href="#i-logo"/></svg></span>
+      Eventbolaget
+    </a>
+    <span class="proto" title="Det här är en klickbar prototyp. Inga förfrågningar skickas.">Prototyp</span>
+    <nav class="nav-links" aria-label="Huvudmeny">
+      <a href="#utbud">Hitta uthyrare</a>
+      <a href="#sa-funkar-det">Så funkar det</a>
+      <a href="#for-uthyrare">För uthyrare</a>
+      <a href="#fragor">Frågor</a>
+    </nav>
+    <div class="nav-right">
+      <a class="btn btn-ghost hide-sm" href="#for-uthyrare">Bli uthyrare</a>
+      <button class="btn btn-primary basket-btn" id="openBasket" type="button" aria-haspopup="dialog">
+        <svg><use href="#i-list"/></svg><span class="lbl">Min förfrågan</span><span class="badge" id="basketCount">0</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+  <!-- HERO -->
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <span class="eyebrow">Mässor · Konferenser · Fester · Festivaler</span>
+        <h1>Allt till ditt event. <span class="hl">En kontakt.</span></h1>
+        <p class="lede">Eventbolaget samlar Sveriges uthyrare av lokaler, scen, ljud, ljus, montrar och personal på ett ställe. Du beskriver eventet en gång. Vi hämtar offerterna, samordnar leveranserna och skickar en faktura.</p>
+
+        <form class="search" id="heroSearch" role="search" aria-label="Sök uthyrare">
+          <div class="field">
+            <label for="hsCat">Vad behöver du?</label>
+            <select id="hsCat"></select>
+          </div>
+          <div class="field">
+            <label for="hsCity">Var</label>
+            <select id="hsCity"></select>
+          </div>
+          <div class="field">
+            <label for="hsDate">När</label>
+            <input id="hsDate" type="date" value="2027-03-12">
+          </div>
+          <div class="field">
+            <label for="hsGuests">Gäster</label>
+            <input id="hsGuests" type="number" min="1" step="10" value="240" inputmode="numeric">
+          </div>
+          <button class="btn btn-primary" type="submit"><svg><use href="#i-search"/></svg>Sök</button>
+        </form>
+
+        <div class="popular">
+          <span>Populärt:</span>
+          <button class="chip" type="button" data-quick="monter">Mässmonter</button>
+          <button class="chip" type="button" data-quick="lokal">Konferenslokal</button>
+          <button class="chip" type="button" data-quick="talt">Festivaltält</button>
+          <button class="chip" type="button" data-quick="catering">Catering till fest</button>
+        </div>
+      </div>
+
+      <div class="plan-stage" aria-label="Exempel på en produktionsplan i Eventbolaget">
+        <span class="tape">Exempel</span>
+        <article class="plan">
+          <div class="plan-head">
+            <div class="plan-top"><span class="mono">EB-27031 · PRODUKTIONSPLAN</span><span class="status st-new">4 av 6 klara</span></div>
+            <h3>Kickoff för säljavdelningen</h3>
+            <div class="plan-meta"><span>Hamnmagasinet, Göteborg</span><span>12 mars 2027</span><span>240 gäster</span></div>
+          </div>
+          <ul class="plan-rows">
+            <li class="plan-row" style="--h:220"><span class="plan-ico"><svg><use href="#i-lokal"/></svg></span><div><b>Lokal</b><span class="sub">Stora salen, bankett 240 pers.</span></div><span class="status st-ok">Bekräftad</span></li>
+            <li class="plan-row" style="--h:255"><span class="plan-ico"><svg><use href="#i-scen"/></svg></span><div><b>Scen &amp; truss</b><span class="sub">Scen 8 × 4 m, trussportal 10 m</span></div><span class="status st-ok">Bekräftad</span></li>
+            <li class="plan-row" style="--h:195"><span class="plan-ico"><svg><use href="#i-ljud"/></svg></span><div><b>Ljud &amp; bild</b><span class="sub">PA, 4 trådlösa mikrofoner, LED-vägg</span></div><span class="status st-new">3 offerter</span></li>
+            <li class="plan-row" style="--h:45"><span class="plan-ico"><svg><use href="#i-ljus"/></svg></span><div><b>Ljus</b><span class="sub">24 moving heads + ljustekniker</span></div><span class="status st-ok">Bokad</span></li>
+            <li class="plan-row" style="--h:10"><span class="plan-ico"><svg><use href="#i-catering"/></svg></span><div><b>Catering</b><span class="sub">Trerättersmiddag, 240 kuvert</span></div><span class="status st-wait">Inväntar svar</span></li>
+            <li class="plan-row" style="--h:170"><span class="plan-ico"><svg><use href="#i-personal"/></svg></span><div><b>Personal</b><span class="sub">6 värdar, garderob, säkerhet</span></div><span class="status st-ok">Bokad</span></li>
+          </ul>
+          <div class="plan-foot">
+            <span class="total">412 600 kr <span class="note">exkl. moms</span></span>
+            <span class="note">6 leverantörer · 1 faktura</span>
+          </div>
+        </article>
+        <div class="toast" role="status">
+          <span class="dot"><svg><use href="#i-check"/></svg></span>
+          <div><b>Ny offert: Ljudbolaget Väst</b><span>38 900 kr · giltig till 20 dec</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROOF -->
+  <section class="proof" aria-label="Eventbolaget i siffror">
+    <div class="wrap proof-grid">
+      <div class="proof-item"><span class="proof-num">1 240</span><span class="proof-lbl">anslutna uthyrare</span></div>
+      <div class="proof-item"><span class="proof-num">36 h</span><span class="proof-lbl">snittid till första offert</span></div>
+      <div class="proof-item"><span class="proof-num">28</span><span class="proof-lbl">orter i Sverige</span></div>
+      <div class="proof-item"><span class="proof-num">4,8 / 5</span><span class="proof-lbl">betyg från arrangörer</span></div>
+    </div>
+  </section>
+
+  <!-- CATEGORIES -->
+  <section class="section" id="kategorier">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">Kategorier</span>
+          <h2>Från tom hall till färdigt event</h2>
+          <p>Välj det du behöver. Du kan lägga till uthyrare från flera kategorier i samma förfrågan.</p>
+        </div>
+      </div>
+      <div class="cats" id="cats"></div>
+    </div>
+  </section>
+
+  <!-- MARKETPLACE -->
+  <section class="section market" id="utbud">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">Utvalda uthyrare</span>
+          <h2>Granskade och redo att boka</h2>
+          <p>Alla uthyrare är kontrollerade av oss: F-skatt, försäkring och referenser från tidigare event.</p>
+        </div>
+      </div>
+      <div class="toolbar">
+        <div class="chips" id="filterChips" role="toolbar" aria-label="Filtrera på kategori"></div>
+        <div class="toolbar-row">
+          <input class="input search-input" id="q" type="search" placeholder="Sök på namn eller tjänst, t.ex. LED-vägg" aria-label="Sök uthyrare">
+          <select class="input" id="city" aria-label="Välj ort"></select>
+          <span class="result-count" id="resultCount" aria-live="polite"></span>
+        </div>
+      </div>
+      <div class="grid" id="grid"></div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section class="section" id="sa-funkar-det">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">Så funkar det</span>
+          <h2>Vi står i mitten så att du slipper</h2>
+        </div>
+        <div class="tabs" role="tablist" aria-label="Välj perspektiv">
+          <button class="tab" role="tab" id="tab-kund" aria-selected="true" aria-controls="steps" type="button">För arrangörer</button>
+          <button class="tab" role="tab" id="tab-uthyrare" aria-selected="false" aria-controls="steps" type="button">För uthyrare</button>
+        </div>
+      </div>
+      <ol class="steps" id="steps" role="tabpanel" aria-labelledby="tab-kund"></ol>
+    </div>
+  </section>
+
+  <!-- CASE -->
+  <section class="section" style="padding-top:0">
+    <div class="wrap">
+      <article class="case">
+        <div class="case-visual" aria-label="Skiss över mässgolv med bokade montrar">
+          <div class="floor" id="floor"></div>
+        </div>
+        <div class="case-body">
+          <span class="eyebrow">Exempelcase · Nordisk Inredningsmässa</span>
+          <blockquote>”Förut hade vi elva leverantörer, elva avtal och elva fakturor. Nu ringer vi ett samtal.”</blockquote>
+          <cite>Projektledare, mässarrangör i Malmö</cite>
+          <div class="case-stats">
+            <div><b>62</b><span>montrar byggda</span></div>
+            <div><b>11</b><span>leverantörer</span></div>
+            <div><b>1</b><span>faktura</span></div>
+          </div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- FOR SUPPLIERS -->
+  <section class="section band" id="for-uthyrare">
+    <div class="wrap band-grid">
+      <div>
+        <span class="eyebrow">För uthyrare</span>
+        <h2 style="margin-top:12px">Fyll kalendern med fler bokningar</h2>
+        <p class="lead">Hyr du ut lokaler, utrustning eller personal? Vi tar med dig i förfrågningar från företag, mässarrangörer och privatpersoner i hela Sverige. Du lägger tiden på leveranserna, vi sköter försäljningen.</p>
+        <ul class="perks">
+          <li><span class="big">0 kr</span><b>Ingen månadsavgift</b><span>Du betalar bara provision på bokningar som blir av.</span></li>
+          <li><span class="big">10 dgr</span><b>Snabb utbetalning</b><span>Vi fakturerar kunden och betalar dig inom tio dagar efter eventet.</span></li>
+          <li><span class="big">1 vy</span><b>Kalender och offerter</b><span>Se förfrågningar, svara med offert och håll koll på leveranser på ett ställe.</span></li>
+          <li><span class="big">B2B</span><b>Kunder som återkommer</b><span>Mässor och företagsevent bokas om varje år. Bli deras självklara val.</span></li>
+        </ul>
+      </div>
+      <form class="signup" id="signup" novalidate>
+        <div id="signupFields" style="display:flex;flex-direction:column;gap:14px">
+          <h3>Anslut ditt företag</h3>
+          <div class="form-row"><label for="suCompany">Företagsnamn</label><input id="suCompany" required placeholder="T.ex. Scenteknik Norr AB"></div>
+          <div class="form-2">
+            <div class="form-row"><label for="suCat">Vad hyr ni ut?</label><select id="suCat"></select></div>
+            <div class="form-row"><label for="suCity">Ort</label><input id="suCity" placeholder="T.ex. Luleå"></div>
+          </div>
+          <div class="form-row"><label for="suEmail">E-post</label><input id="suEmail" type="email" required placeholder="namn@foretag.se"></div>
+          <button class="btn btn-spot" type="submit">Skicka ansökan <svg><use href="#i-arrow"/></svg></button>
+          <p class="fine" id="suError" hidden>Fyll i företagsnamn och en giltig e-postadress.</p>
+          <p class="fine">Vi återkommer inom två arbetsdagar med avtal och inloggning.</p>
+        </div>
+        <div class="success" id="signupDone" hidden>
+          <span class="check"><svg><use href="#i-check"/></svg></span>
+          <h3>Tack, ansökan är mottagen</h3>
+          <p class="fine">I den riktiga tjänsten får ni ett mejl med nästa steg. Det här är en prototyp, så inget har skickats.</p>
+          <button class="btn btn-ghost" type="button" id="signupAgain">Fyll i igen</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="section" id="fragor">
+    <div class="wrap faq-grid">
+      <div class="section-head" style="margin:0;align-items:start">
+        <div>
+          <span class="eyebrow">Vanliga frågor</span>
+          <h2>Bra att veta</h2>
+          <p>Hittar du inte svaret? Ring eller mejla oss, så svarar en eventkoordinator samma dag.</p>
+        </div>
+      </div>
+      <div class="faq">
+        <details open><summary>Vad kostar det att använda Eventbolaget?</summary><p>För dig som arrangör är det gratis att skicka förfrågningar och jämföra offerter. Priset du ser i offerten är det du betalar. Vår ersättning är en provision som uthyraren betalar.</p></details>
+        <details><summary>Kan jag boka allt till ett event i samma förfrågan?</summary><p>Ja. Lägg till lokal, teknik, catering och personal i samma förfrågan. Vi skickar den till rätt uthyrare och samlar svaren i en produktionsplan.</p></details>
+        <details><summary>Vem ansvarar om något går fel på plats?</summary><p>Du har en eventkoordinator hos oss som kontaktperson före och under eventet. Om en leverantör inte levererar ordnar vi en ersättare och står för mellanskillnaden.</p></details>
+        <details><summary>Hur fungerar betalningen?</summary><p>Du får en samlad faktura från Eventbolaget, med 30 dagars betalningsvillkor för företag. Vi betalar sedan ut till varje uthyrare.</p></details>
+        <details><summary>Hur blir mitt företag uthyrare?</summary><p>Skicka en ansökan via formuläret ovan. Vi kontrollerar F-skatt, försäkring och referenser, och lägger sedan upp er profil tillsammans med er.</p></details>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-about">
+        <a class="logo" href="#top"><span class="logo-mark"><svg><use href="#i-logo"/></svg></span>Eventbolaget</a>
+        <p>Marknadsplatsen som kopplar ihop arrangörer med uthyrare av allt som behövs för mässor, konferenser och fester.</p>
+      </div>
+      <div><h4>Arrangörer</h4><ul><li><a href="#utbud">Hitta uthyrare</a></li><li><a href="#kategorier">Kategorier</a></li><li><a href="#sa-funkar-det">Så funkar det</a></li></ul></div>
+      <div><h4>Uthyrare</h4><ul><li><a href="#for-uthyrare">Bli uthyrare</a></li><li><a href="#fragor">Villkor och provision</a></li></ul></div>
+      <div><h4>Kontakt</h4><ul><li>hej@eventbolaget.se</li><li>010-123 45 67</li><li>Vardagar 08–17</li></ul></div>
+    </div>
+    <div class="foot-bottom"><span>© 2026 Eventbolaget</span><span>Prototyp. Uthyrare, priser och siffror är exempel.</span></div>
+  </div>
+</footer>
+
+<!-- Request drawer -->
+<div class="overlay" id="overlay" hidden></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" hidden>
+  <div class="drawer-head">
+    <h3 id="drawerTitle">Min förfrågan</h3>
+    <button class="icon-btn" type="button" id="closeBasket" aria-label="Stäng"><svg><use href="#i-close"/></svg></button>
+  </div>
+  <form id="requestForm" style="display:contents" novalidate>
+    <div class="drawer-body" id="drawerBody"></div>
+    <div class="drawer-foot" id="drawerFoot"></div>
+  </form>
+</aside>
+
+<script>
+(() => {
+  const CATS = [
+    { id: 'lokal',     name: 'Lokaler',       h: 220, count: 312 },
+    { id: 'scen',      name: 'Scen & truss',  h: 255, count: 86 },
+    { id: 'ljud',      name: 'Ljud & bild',   h: 195, count: 143 },
+    { id: 'ljus',      name: 'Ljus',          h: 45,  count: 97 },
+    { id: 'monter',    name: 'Mässmontrar',   h: 340, count: 64 },
+    { id: 'talt',      name: 'Tält & mark',   h: 140, count: 71 },
+    { id: 'mobler',    name: 'Möbler',        h: 25,  count: 118 },
+    { id: 'catering',  name: 'Catering',      h: 10,  count: 204 },
+    { id: 'personal',  name: 'Personal',      h: 170, count: 92 },
+    { id: 'transport', name: 'Transport',     h: 205, count: 53 },
+  ];
+  const CAT = Object.fromEntries(CATS.map(c => [c.id, c]));
+
+  const SUPPLIERS = [
+    { id: 1,  name: 'Hamnmagasinet',          cat: 'lokal',     city: 'Göteborg',  rating: 4.9, reviews: 128, from: '28 000', unit: 'kr/dag',    spec: 'upp till 400 pers.', desc: 'Industrilokal vid kajen med takhöjd 9 m, lastport och eget kök.', tags: ['Bankett', 'Konferens', 'Lastport'] },
+    { id: 2,  name: 'Glasrummet',             cat: 'lokal',     city: 'Stockholm', rating: 4.8, reviews: 96,  from: '19 500', unit: 'kr/dag',    spec: '180 pers. bio',      desc: 'Ljus takvåning på Södermalm med terrass och utsikt över vattnet.', tags: ['Mingel', 'Lansering'] },
+    { id: 3,  name: 'Söderscen Rental',       cat: 'scen',      city: 'Stockholm', rating: 4.7, reviews: 74,  from: '9 500',  unit: 'kr/dag',    spec: 'scen 4–16 m',        desc: 'Modulscener, trussportaler och rigg. Montering ingår.', tags: ['Rigg', 'Montering'] },
+    { id: 4,  name: 'Ljudbolaget Väst',       cat: 'ljud',      city: 'Göteborg',  rating: 4.9, reviews: 211, from: '6 800',  unit: 'kr/dag',    spec: 'PA · LED-vägg',      desc: 'Ljudsystem, mikrofoner och LED-väggar med tekniker på plats.', tags: ['LED-vägg', 'Tekniker'] },
+    { id: 5,  name: 'Norrljus Produktion',    cat: 'ljus',      city: 'Umeå',      rating: 4.8, reviews: 58,  from: '7 200',  unit: 'kr/dag',    spec: '120 moving heads',   desc: 'Ljusdesign och utrustning för konserter, galor och mässor.', tags: ['Ljusdesign', 'Gala'] },
+    { id: 6,  name: 'Monterverkstan',         cat: 'monter',    city: 'Stockholm', rating: 4.7, reviews: 89,  from: '1 900',  unit: 'kr/m²',     spec: 'monter 9–200 m²',    desc: 'Systemmontrar och specialbyggen, från ritning till rivning.', tags: ['Ritning', 'Bygg & riv'] },
+    { id: 7,  name: 'Expo Modul Syd',         cat: 'monter',    city: 'Malmö',     rating: 4.6, reviews: 41,  from: '1 450',  unit: 'kr/m²',     spec: 'återbrukbara moduler', desc: 'Modulära montrar i trä och textil som återanvänds mellan mässor.', tags: ['Hållbart', 'Textilväggar'] },
+    { id: 8,  name: 'Tältmästarna',           cat: 'talt',      city: 'Örebro',    rating: 4.8, reviews: 133, from: '12 000', unit: 'kr/dag',    spec: 'tält 50–2 000 m²',   desc: 'Partytält och hallar med golv, värme och belysning.', tags: ['Golv', 'Värme'] },
+    { id: 9,  name: 'Loungerent',             cat: 'mobler',    city: 'Stockholm', rating: 4.6, reviews: 67,  from: '180',    unit: 'kr/st',     spec: '4 000 artiklar',     desc: 'Loungemöbler, barbord och ståbord i flera stilar.', tags: ['Lounge', 'Barbord'] },
+    { id: 10, name: 'Smakfabriken Catering',  cat: 'catering',  city: 'Malmö',     rating: 4.9, reviews: 184, from: '395',    unit: 'kr/kuvert', spec: '20–1 500 kuvert',    desc: 'Säsongsmenyer, mingelplock och frukost för mässor.', tags: ['Vegetariskt', 'Mingel'] },
+    { id: 11, name: 'Crew & Co',              cat: 'personal',  city: 'Stockholm', rating: 4.7, reviews: 102, from: '450',    unit: 'kr/tim',    spec: '600 i personalpoolen', desc: 'Värdar, garderob, scenarbetare och säkerhetspersonal.', tags: ['Värdar', 'Scenarbetare'] },
+    { id: 12, name: 'Truckline Eventlogistik', cat: 'transport', city: 'Jönköping', rating: 4.8, reviews: 49, from: '1 200',  unit: 'kr/tim',    spec: 'lastbil med bakgavellyft', desc: 'Transport, lager och mässlogistik över hela Sverige.', tags: ['Lager', 'Mässlogistik'] },
+    { id: 13, name: 'Kvarnen Event',          cat: 'lokal',     city: 'Uppsala',   rating: 4.7, reviews: 52,  from: '14 000', unit: 'kr/dag',    spec: 'upp till 220 pers.', desc: 'Kvarnbyggnad från 1800-talet för bröllop och företagsfester.', tags: ['Bröllop', 'Fest'] },
+    { id: 14, name: 'Bild & Skärm Nord',      cat: 'ljud',      city: 'Luleå',     rating: 4.6, reviews: 33,  from: '4 900',  unit: 'kr/dag',    spec: 'projektorer · skärmar', desc: 'Presentationsteknik och streaming för konferenser.', tags: ['Streaming', 'Konferens'] },
+    { id: 15, name: 'Skånes Festtält',        cat: 'talt',      city: 'Malmö',     rating: 4.5, reviews: 38,  from: '6 500',  unit: 'kr/dag',    spec: 'tält 20–400 m²',     desc: 'Tält till trädgårdsfester, marknader och mindre festivaler.', tags: ['Festival', 'Marknad'] },
+  ];
+  const CITIES = [...new Set(SUPPLIERS.map(s => s.city))].sort((a, b) => a.localeCompare(b, 'sv'));
+
+  const STEPS = {
+    kund: [
+      { t: 'Beskriv ditt event', d: 'Datum, ort, antal gäster och vad du behöver. Det tar ungefär fem minuter.', m: 'Dag 0' },
+      { t: 'Få offerter', d: 'Vi skickar förfrågan till rätt uthyrare. Offerterna landar sida vid sida, med samma upplägg.', m: 'Inom 36 h' },
+      { t: 'Boka med ett klick', d: 'Välj de offerter du vill ha. Vi tar fram avtal och en samlad produktionsplan.', m: 'När du är redo' },
+      { t: 'Vi samordnar', d: 'Leveranstider, bygg och rivning planeras av din eventkoordinator. Du får en faktura.', m: 'Eventdagen' },
+    ],
+    uthyrare: [
+      { t: 'Skapa din profil', d: 'Vi hjälper dig lägga upp utrustning, lokaler eller tjänster med bilder och priser.', m: 'Dag 0' },
+      { t: 'Ta emot förfrågningar', d: 'Du får bara förfrågningar som matchar ditt utbud, din ort och din kalender.', m: 'Löpande' },
+      { t: 'Svara med offert', d: 'Använd vår mall eller ladda upp din egen. Kunden jämför och bokar direkt.', m: 'Inom 48 h' },
+      { t: 'Leverera och få betalt', d: 'Vi sköter fakturering och kundkontakt. Pengarna kommer inom tio dagar.', m: 'Efter eventet' },
+    ],
+  };
+
+  const state = { cat: 'alla', city: 'alla', q: '', basket: new Set([1, 4, 10]), sent: false };
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const icon = id => `<svg><use href="#i-${id}"/></svg>`;
+
+  // Selects
+  const catOptions = (all) => (all ? `<option value="alla">${all}</option>` : '') + CATS.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+  $('#hsCat').innerHTML = catOptions('Allt till eventet');
+  $('#suCat').innerHTML = catOptions('');
+  const cityOptions = `<option value="alla">Hela Sverige</option>` + CITIES.map(c => `<option value="${c}">${c}</option>`).join('');
+  $('#hsCity').innerHTML = cityOptions;
+  $('#city').innerHTML = cityOptions;
+
+  // Category tiles
+  $('#cats').innerHTML = CATS.map(c => `
+    <button class="cat" type="button" style="--h:${c.h}" data-cat="${c.id}" aria-pressed="false">
+      <span class="cat-ico">${icon(c.id)}</span>
+      <span><b>${esc(c.name)}</b><span class="mono">${c.count} uthyrare</span></span>
+    </button>`).join('');
+
+  // Filter chips
+  $('#filterChips').innerHTML = `<button class="chip" type="button" data-cat="alla">Alla</button>` +
+    CATS.map(c => `<button class="chip" type="button" data-cat="${c.id}">${esc(c.name)}</button>`).join('');
+
+  function renderFilters() {
+    document.querySelectorAll('#filterChips .chip').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.cat === state.cat)));
+    document.querySelectorAll('#cats .cat').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.cat === state.cat)));
+    $('#city').value = state.city;
+  }
+
+  function renderGrid() {
+    const q = state.q.trim().toLowerCase();
+    const list = SUPPLIERS.filter(s =>
+      (state.cat === 'alla' || s.cat === state.cat) &&
+      (state.city === 'alla' || s.city === state.city) &&
+      (!q || [s.name, s.desc, s.spec, CAT[s.cat].name, ...s.tags].join(' ').toLowerCase().includes(q))
+    );
+    $('#resultCount').textContent = `Visar ${list.length} av ${SUPPLIERS.length} uthyrare`;
+    $('#grid').innerHTML = list.length ? list.map(s => {
+      const c = CAT[s.cat], added = state.basket.has(s.id);
+      return `
+      <article class="card" style="--h:${c.h}">
+        <div class="card-media">
+          <span class="tag">${esc(c.name)}</span>
+          ${icon(c.id)}
+          <span class="spec mono">${esc(s.spec)}</span>
+        </div>
+        <div class="card-body">
+          <div class="card-title">
+            <h3>${esc(s.name)}</h3>
+            <span class="rating"><svg><use href="#i-star"/></svg>${s.rating.toFixed(1).replace('.', ',')} <small>(${s.reviews})</small></span>
+          </div>
+          <p class="card-desc">${esc(s.desc)}</p>
+          <div class="card-meta"><span class="pill">${esc(s.city)}</span>${s.tags.map(t => `<span class="pill">${esc(t)}</span>`).join('')}</div>
+          <div class="card-foot">
+            <span class="price">från <b>${s.from}</b> ${esc(s.unit)}</span>
+            <button class="btn ${added ? '' : 'btn-primary'} add-btn" type="button" data-add="${s.id}" aria-pressed="${added}">
+              ${added ? icon('check') + 'Tillagd' : icon('plus') + 'Lägg till'}
+            </button>
+          </div>
+        </div>
+      </article>`;
+    }).join('') : `<div class="empty"><p>Inga uthyrare matchar din sökning.</p><p style="margin-top:12px"><button class="btn btn-ghost" type="button" id="resetFilters">Visa alla uthyrare</button></p></div>`;
+  }
+
+  function setFilter(patch, scroll) {
+    Object.assign(state, patch);
+    renderFilters(); renderGrid();
+    if (scroll) document.getElementById('utbud').scrollIntoView();
+  }
+
+  document.addEventListener('click', e => {
+    const catBtn = e.target.closest('[data-cat]');
+    if (catBtn) { setFilter({ cat: catBtn.dataset.cat }, catBtn.classList.contains('cat')); return; }
+    const quick = e.target.closest('[data-quick]');
+    if (quick) { $('#hsCat').value = quick.dataset.quick; setFilter({ cat: quick.dataset.quick, city: 'alla', q: '' }, true); $('#q').value = ''; return; }
+    const add = e.target.closest('[data-add]');
+    if (add) { toggleBasket(Number(add.dataset.add)); return; }
+    const rm = e.target.closest('[data-remove]');
+    if (rm) { toggleBasket(Number(rm.dataset.remove)); return; }
+    if (e.target.closest('#resetFilters')) { $('#q').value = ''; setFilter({ cat: 'alla', city: 'alla', q: '' }); return; }
+  });
+  $('#q').addEventListener('input', e => setFilter({ q: e.target.value }));
+  $('#city').addEventListener('change', e => setFilter({ city: e.target.value }));
+  $('#heroSearch').addEventListener('submit', e => {
+    e.preventDefault();
+    $('#q').value = '';
+    $('#rqDate') && ($('#rqDate').value = $('#hsDate').value);
+    setFilter({ cat: $('#hsCat').value, city: $('#hsCity').value, q: '' }, true);
+  });
+
+  // Steps tabs
+  function renderSteps(who) {
+    $('#steps').innerHTML = STEPS[who].map(s => `<li class="step"><span class="mono">${s.m}</span><h3>${s.t}</h3><p>${s.d}</p></li>`).join('');
+    $('#steps').setAttribute('aria-labelledby', 'tab-' + who);
+    document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', String(t.id === 'tab-' + who)));
+  }
+  document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => renderSteps(t.id.replace('tab-', ''))));
+
+  // Floor plan
+  (() => {
+    const cells = [];
+    const on = new Set([0, 2, 3, 5, 7, 9, 10, 12, 15, 16, 18, 19, 21]);
+    let n = 0;
+    const row = (count, prefix, bigAt) => {
+      for (let i = 0; i < count; i++) {
+        const big = bigAt === i;
+        const label = prefix + String(i + 1).padStart(2, '0');
+        cells.push(`<div class="booth${on.has(n) ? ' on' : ''}${big ? ' big' : ''}">${label}</div>`);
+        n++;
+      }
+    };
+    row(6, 'A', 0); row(6, 'A', -1);
+    cells.push('<div class="aisle">Gång</div>');
+    row(8, 'B', -1); row(8, 'C', -1);
+    $('#floor').innerHTML = cells.join('');
+  })();
+
+  // Basket / request drawer
+  const drawer = $('#drawer'), overlay = $('#overlay');
+  let lastFocus = null;
+  function openDrawer() {
+    lastFocus = document.activeElement;
+    drawer.hidden = false; overlay.hidden = false;
+    requestAnimationFrame(() => { drawer.classList.add('show'); overlay.classList.add('show'); });
+    setTimeout(() => $('#closeBasket').focus(), 50);
+    document.body.style.overflow = 'hidden';
+  }
+  function closeDrawer() {
+    drawer.classList.remove('show'); overlay.classList.remove('show');
+    document.body.style.overflow = '';
+    setTimeout(() => { drawer.hidden = true; overlay.hidden = true; }, 280);
+    lastFocus && lastFocus.focus && lastFocus.focus();
+  }
+  $('#openBasket').addEventListener('click', openDrawer);
+  $('#closeBasket').addEventListener('click', closeDrawer);
+  overlay.addEventListener('click', closeDrawer);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !drawer.hidden) closeDrawer(); });
+
+  function toggleBasket(id) {
+    state.basket.has(id) ? state.basket.delete(id) : state.basket.add(id);
+    state.sent = false;
+    renderGrid(); renderBasket();
+  }
+
+  const draft = { type: 'Konferens', date: '2027-03-12', guests: '240', city: 'Göteborg', msg: '' };
+
+  function renderBasket() {
+    $('#basketCount').textContent = state.basket.size;
+    const body = $('#drawerBody'), foot = $('#drawerFoot');
+    if (state.sent) {
+      body.innerHTML = `<div class="success"><span class="check">${icon('check')}</span><h3>Förfrågan skickad</h3>
+        <p class="fine">I den riktiga tjänsten går förfrågan nu till ${state.sentCount} uthyrare och du får offerterna samlade i en produktionsplan, oftast inom 36 timmar.</p>
+        <p class="fine">Det här är en prototyp, så inget har skickats.</p></div>`;
+      foot.innerHTML = `<button class="btn btn-ghost" type="button" id="newRequest">Starta en ny förfrågan</button>`;
+      $('#newRequest').addEventListener('click', () => { state.sent = false; state.basket.clear(); renderGrid(); renderBasket(); });
+      return;
+    }
+    const items = SUPPLIERS.filter(s => state.basket.has(s.id));
+    body.innerHTML = (items.length ? `
+      <ul class="basket">${items.map(s => `<li style="--h:${CAT[s.cat].h}"><span class="plan-ico">${icon(s.cat)}</span><div><b>${esc(s.name)}</b><span>${esc(CAT[s.cat].name)} · ${esc(s.city)} · från ${s.from} ${esc(s.unit)}</span></div><button class="link-btn" type="button" data-remove="${s.id}" aria-label="Ta bort ${esc(s.name)}">Ta bort</button></li>`).join('')}</ul>`
+      : `<div class="drawer-empty"><p>Du har inte lagt till några uthyrare än.</p><a class="btn btn-ghost" href="#utbud" id="browseLink">Bläddra bland uthyrare</a></div>`) + `
+      <div class="form-2">
+        <div class="form-row"><label for="rqType">Typ av event</label><select id="rqType">${['Konferens', 'Mässa', 'Kickoff', 'Företagsfest', 'Bröllop', 'Festival', 'Lansering'].map(t => `<option${t === draft.type ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
+        <div class="form-row"><label for="rqDate">Datum</label><input id="rqDate" type="date" value="${esc(draft.date)}"></div>
+        <div class="form-row"><label for="rqGuests">Antal gäster</label><input id="rqGuests" type="number" min="1" value="${esc(draft.guests)}"></div>
+        <div class="form-row"><label for="rqCity">Ort</label><input id="rqCity" value="${esc(draft.city)}"></div>
+      </div>
+      <div class="form-row"><label for="rqMsg">Något mer vi bör veta?</label><textarea id="rqMsg" rows="3" placeholder="T.ex. bygg dagen innan, lastkaj saknas">${esc(draft.msg)}</textarea></div>
+      <div class="info">${icon('info')}<span>Du förbinder dig inte till något. Offerterna är gratis och du väljer själv vad du vill boka.</span></div>`;
+    foot.innerHTML = `<button class="btn btn-primary" type="submit" ${items.length ? '' : 'disabled style="opacity:.5;cursor:not-allowed"'}>Skicka till ${items.length} ${items.length === 1 ? 'uthyrare' : 'uthyrare'} ${icon('arrow')}</button>
+      <span class="fine" style="text-align:center">Svar inom 36 timmar i snitt</span>`;
+    ['rqType', 'rqDate', 'rqGuests', 'rqCity', 'rqMsg'].forEach(id => {
+      const el = document.getElementById(id), key = { rqType: 'type', rqDate: 'date', rqGuests: 'guests', rqCity: 'city', rqMsg: 'msg' }[id];
+      el.addEventListener('input', () => { draft[key] = el.value; });
+    });
+    const bl = $('#browseLink'); if (bl) bl.addEventListener('click', closeDrawer);
+  }
+  $('#requestForm').addEventListener('submit', e => {
+    e.preventDefault();
+    if (!state.basket.size) return;
+    state.sentCount = state.basket.size; state.sent = true; renderBasket();
+  });
+
+  // Supplier signup
+  $('#signup').addEventListener('submit', e => {
+    e.preventDefault();
+    const ok = $('#suCompany').value.trim() && /\S+@\S+\.\S+/.test($('#suEmail').value);
+    $('#suError').hidden = !!ok;
+    if (!ok) return;
+    $('#signupFields').hidden = true; $('#signupDone').hidden = false;
+  });
+  $('#signupAgain').addEventListener('click', () => { $('#signup').reset(); $('#signupFields').hidden = false; $('#signupDone').hidden = true; });
+
+  renderFilters(); renderGrid(); renderSteps('kund'); renderBasket();
+})();
+</script>
