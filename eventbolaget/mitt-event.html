@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mina event – Eventbolaget</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="assets/eb.css">
+<style>
+  .cust { display: grid; grid-template-columns: 250px minmax(0, 1fr) 320px; gap: 28px; align-items: start; padding-block: 32px 0; }
+  .cust > * { min-width: 0; }
+  .ev-list { display: flex; flex-direction: column; gap: 8px; position: sticky; top: 90px; }
+  .ev-card { display: flex; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); text-decoration: none; color: inherit; }
+  .ev-card:hover { border-color: var(--ink); }
+  .ev-card.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .ev-card b { display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ev-card span.s { font-size: 12.5px; color: var(--muted); }
+  .ev-card > div { min-width: 0; flex: 1; }
+  .ev-head { display: flex; flex-direction: column; gap: 10px; margin-bottom: 22px; }
+  .ev-head h1 { font-size: clamp(30px, 4vw, 42px); font-weight: 700; letter-spacing: -0.03em; }
+  .ev-meta { display: flex; gap: 6px 18px; flex-wrap: wrap; color: var(--muted); font-size: 14.5px; }
+  .ev-meta span { display: inline-flex; gap: 6px; align-items: center; }
+  .ev-meta .ico { width: 16px; height: 16px; }
+  .steps-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-bottom: 28px; }
+  .ss { --h: 220; display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: var(--r-md); background: var(--surface); border: 1px solid var(--line); text-decoration: none; color: inherit; min-width: 0; }
+  .ss:hover { border-color: var(--ink); }
+  .ss b { display: block; font-size: 13.5px; }
+  .ss span.s { display: block; font-size: 12px; color: var(--muted); }
+  .ss.ok span.s { color: var(--ok); font-weight: 600; }
+  .ss.choose span.s { color: var(--info); font-weight: 600; }
+  .cat-sec { display: flex; flex-direction: column; gap: 12px; margin-bottom: 30px; scroll-margin-top: 90px; }
+  .cat-sec h2 { font-size: 22px; display: flex; gap: 10px; align-items: center; }
+  .cat-sec h2 .status { margin-left: 4px; font-family: var(--f-body); letter-spacing: 0; }
+  .quotes { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 14px; }
+  .quote { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+  .quote.chosen { border-color: var(--ok); box-shadow: 0 0 0 1px var(--ok); }
+  .quote.dim { opacity: .6; }
+  .quote .qt { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+  .quote .qt a { font-family: var(--f-display); font-weight: 700; font-size: 18px; text-decoration: none; letter-spacing: -0.01em; }
+  .quote .qt a:hover { color: var(--accent); }
+  .quote .sub { font-size: 13px; color: var(--muted); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .quote .price { font-family: var(--f-display); font-size: 28px; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+  .quote .price small { font-family: var(--f-body); font-size: 13px; font-weight: 500; color: var(--muted); letter-spacing: 0; }
+  .quote ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13.5px; }
+  .quote li { display: flex; justify-content: space-between; gap: 10px; }
+  .quote li span:last-child { color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .quote .note { font-size: 13px; color: var(--muted); font-style: italic; }
+  .quote .acts { display: flex; gap: 8px; margin-top: auto; align-items: center; flex-wrap: wrap; }
+  .waiting { border: 1px dashed var(--line); border-radius: var(--r-lg); padding: 18px; display: flex; gap: 12px; align-items: center; color: var(--muted); font-size: 14px; }
+  .waiting .ico { width: 22px; height: 22px; }
+  .aside { position: sticky; top: 90px; display: flex; flex-direction: column; gap: 16px; }
+  .sum { display: grid; grid-template-columns: 1fr auto; gap: 6px 14px; font-size: 14px; }
+  .sum .r { text-align: right; font-variant-numeric: tabular-nums; }
+  .sum .t { font-family: var(--f-display); font-weight: 700; font-size: 19px; padding-top: 10px; border-top: 1px solid var(--line); }
+  .callout { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: var(--r-md); font-size: 14px; background: var(--accent-soft); margin-bottom: 24px; }
+  .callout .ico { width: 20px; height: 20px; color: var(--accent); margin-top: 1px; }
+  .callout b { display: block; }
+  .who-sel { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+  .who-sel select { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 6px 12px; font-size: 13.5px; max-width: 200px; }
+  @media (max-width: 1200px) {
+    .cust { grid-template-columns: minmax(0, 1fr) 300px; }
+    .ev-list { grid-column: 1 / -1; position: static; flex-direction: row; overflow-x: auto; padding-bottom: 4px; }
+    .ev-card { flex: 0 0 240px; }
+  }
+  @media (max-width: 860px) { .cust { grid-template-columns: 1fr; padding-top: 20px; } .aside { position: static; } .who-sel span { display: none; } }
+</style>
+</head>
+<body class="public">
+<header class="site-header">
+  <div class="wrap nav">
+    <a class="brand" href="index.html"><span class="logo-mark">EBICON</span>Eventbolaget</a>
+    <nav class="nav-links" aria-label="Huvudmeny"><a href="index.html#utbud">Hitta uthyrare</a><a href="mitt-event.html" aria-current="page" style="color:var(--ink)">Mina event</a></nav>
+    <div class="nav-right">
+      <label class="who-sel"><span>Inloggad som</span><select id="custSwitch" aria-label="Demo: välj kund"></select></label>
+      <a class="btn btn-primary hide-sm" href="index.html#utbud" id="newBtn">Ny förfrågan</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap cust" id="app"></main>
+
+<footer class="footer"><div class="wrap"><span>© 2026 Eventbolaget · Prototyp med exempeldata</span>
+  <nav><a href="index.html">Webbplats</a><a href="logga-in.html">Byt roll</a><a href="uthyrare.html">Uthyrarportal</a><a href="backoffice.html">Backoffice</a></nav></div></footer>
+
+<script src="assets/eb.js"></script>
+<script>
+(() => {
+  const F = EB.fmt, I = EB.icon, esc = EB.esc;
+  const $ = s => document.querySelector(s);
+  const db = () => EB.db;
+  document.querySelector('.logo-mark').innerHTML = I('logo');
+  const ui = { expanded: new Set() };
+
+  const me = () => EB.customer(db().session.customerId) || db().customers[0];
+  const myReqs = () => db().requests.filter(r => r.customerId === me().id).sort((a, b) => (a.date < EB.TODAY) - (b.date < EB.TODAY) || a.date.localeCompare(b.date));
+  const selected = () => { const h = location.hash.slice(1).toUpperCase(); const list = myReqs(); return list.find(r => r.id === h) || list.find(r => !r.cancelled && r.date >= EB.TODAY) || list[0]; };
+
+  const STATUS_TEXT = { ny: 'Vi går igenom din förfrågan', skickad: 'Offerter är på väg', offerter: 'Dags att välja', bokad: 'Allt är bokat', avslutad: 'Genomfört', avbruten: 'Avbruten' };
+
+  function catState(r, cat) {
+    const its = r.items.filter(i => EB.supplier(i.supplierId).cat === cat);
+    if (its.some(i => i.status === 'accepterad')) return { k: 'ok', txt: 'Vald', cls: 'st-ok' };
+    const n = its.filter(i => i.status === 'offert').length;
+    if (n) return { k: 'choose', txt: `${n} ${n === 1 ? 'offert' : 'offerter'} att välja bland`, cls: 'st-info' };
+    if (its.some(i => i.status === 'vantar')) return { k: 'wait', txt: 'Inväntar offerter', cls: 'st-wait' };
+    return { k: 'none', txt: 'Vi letar uthyrare', cls: 'st-muted' };
+  }
+
+  function render() {
+    const c = me();
+    $('#custSwitch').innerHTML = db().customers.map(x => `<option value="${x.id}" ${x.id === c.id ? 'selected' : ''}>${esc(x.contact)}, ${esc(x.company)}</option>`).join('');
+    const list = myReqs(), r = selected();
+    if (!r) {
+      $('#app').innerHTML = `<div style="grid-column:1/-1" class="panel empty">${I('calendar')}<h2>Du har inga event än</h2><p>Hitta uthyrare och skicka din första förfrågan. Det tar fem minuter.</p><a class="btn btn-primary" href="index.html#utbud">Hitta uthyrare ${I('arrow')}</a></div>`;
+      return;
+    }
+    const st = EB.reqStatus(r), closed = st === 'avslutad' || st === 'avbruten';
+    const cats = [...new Set([...r.wants, ...r.items.map(i => EB.supplier(i.supplierId).cat)])];
+    const states = cats.map(cat => ({ cat, s: catState(r, cat) }));
+    const done = states.filter(x => x.s.k === 'ok').length;
+    const chosen = EB.accepted(r), total = EB.reqValue(r);
+    const inv = r.invoice ? EB.invoiceStatus(r) : null;
+
+    $('#app').innerHTML = `
+      <nav class="ev-list" aria-label="Mina event">
+        <div class="section-t" style="margin-bottom:4px">Mina event</div>
+        ${list.map(x => { const d = EB.parse(x.date); return `<a class="ev-card${x.id === r.id ? ' on' : ''}" href="#${x.id.toLowerCase()}"${x.id === r.id ? ' aria-current="page"' : ''}>
+          <span class="datebox"><span class="m">${EB.MON[d.getMonth()]}</span><span class="d">${d.getDate()}</span></span>
+          <div><b>${esc(x.title)}</b><span class="s">${EB.REQ_STATUS[EB.reqStatus(x)].label}</span></div></a>`; }).join('')}
+        <a class="btn btn-ghost btn-sm" href="index.html#utbud" style="margin-top:4px">${I('plus')}Nytt event</a>
+      </nav>
+
+      <section>
+        <div class="ev-head">
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="eyebrow">${r.id}</span>${EB.pill(EB.REQ_STATUS[st])}</div>
+          <h1>${esc(r.title)}</h1>
+          <div class="ev-meta"><span>${I('calendar')}${F.weekday(r.date)} ${F.date(r.date)}</span><span>${I('pin')}${esc(r.city)}</span><span>${I('users')}${F.num(r.guests)} gäster</span><span>${I('list')}${esc(r.type)}</span></div>
+        </div>
+        ${st === 'ny' ? `<div class="callout">${I('clock')}<div><b>${STATUS_TEXT.ny}</b>Din koordinator väljer ut lämpliga uthyrare och skickar förfrågan till dem. Du får de första offerterna inom 36 timmar i snitt.</div></div>` : ''}
+        ${st === 'offerter' ? `<div class="callout">${I('info')}<div><b>Du har offerter att välja bland</b>Jämför och välj en offert per kategori. Du binder dig först när du väljer.</div></div>` : ''}
+        ${st === 'avbruten' ? `<div class="callout">${I('info')}<div><b>Förfrågan är avbruten</b>Kontakta din koordinator om du vill återuppta den.</div></div>` : ''}
+        <div class="steps-strip">${states.map(({ cat, s }) => `<a class="ss ${s.k}" href="#${r.id.toLowerCase()}" data-act="jump" data-cat="${cat}"><span class="cat-ico sm" style="--h:${EB.CAT[cat].h}">${I(cat)}</span><span style="min-width:0"><b>${EB.CAT[cat].name}</b><span class="s">${s.k === 'ok' ? '✓ ' : ''}${s.txt}</span></span></a>`).join('')}</div>
+
+        ${states.map(({ cat, s }) => {
+          const its = r.items.filter(i => EB.supplier(i.supplierId).cat === cat && i.status !== 'utkast');
+          const quoted = its.filter(i => i.quote && i.status !== 'nekad').sort((a, b) => EB.quoteTotal(a.quote) - EB.quoteTotal(b.quote));
+          const waiting = its.filter(i => i.status === 'vantar');
+          const cheapest = quoted.filter(i => i.status === 'offert').length > 1 ? quoted.filter(i => i.status === 'offert')[0] : null;
+          return `<div class="cat-sec" id="cat-${cat}">
+            <h2><span class="cat-ico" style="--h:${EB.CAT[cat].h}">${I(cat)}</span>${EB.CAT[cat].name} ${EB.pill({ label: s.txt, cls: s.cls })}</h2>
+            ${quoted.length ? `<div class="quotes">${quoted.map(i => quoteCard(r, i, closed, i === cheapest)).join('')}</div>` : ''}
+            ${waiting.length ? `<div class="waiting">${I('clock')}<span>Inväntar offert från ${waiting.map(i => `<b>${esc(EB.supplier(i.supplierId).name)}</b>`).join(', ')}.</span></div>` : ''}
+            ${!quoted.length && !waiting.length ? `<div class="waiting">${I('search')}<span>Din koordinator letar efter lämpliga uthyrare.</span></div>` : ''}
+          </div>`; }).join('')}
+      </section>
+
+      <aside class="aside">
+        <section class="panel"><div class="panel-head"><h3>Din bokning</h3><span class="end muted num">${done} av ${cats.length} klara</span></div>
+          <div class="panel-body" style="display:flex;flex-direction:column;gap:14px">
+            <div class="progress" style="height:6px;background:var(--line);border-radius:6px;overflow:hidden"><i style="display:block;height:100%;width:${cats.length ? done / cats.length * 100 : 0}%;background:var(--ok)"></i></div>
+            ${chosen.length ? `<div class="sum">${chosen.map(i => `<span>${esc(EB.supplier(i.supplierId).name)}</span><span class="r">${F.kr(EB.quoteTotal(i.quote))}</span>`).join('')}
+              <span class="muted" style="padding-top:8px;border-top:1px solid var(--line)">Summa exkl. moms</span><span class="r muted" style="padding-top:8px;border-top:1px solid var(--line)">${F.kr(total)}</span>
+              <span class="muted">Moms 25 %</span><span class="r muted">${F.kr(total * .25)}</span>
+              <span class="t">Totalt</span><span class="t r">${F.kr(total * 1.25)}</span></div>`
+              : `<p class="muted" style="font-size:14px">Inga tjänster valda än. Valda offerter samlas här.</p>`}
+            <p class="muted" style="font-size:13px">${inv ? `Faktura ${r.invoice.no}: ${EB.INV_STATUS[inv].label.toLowerCase()}${r.invoice.due && inv !== 'betald' ? `, förfaller ${F.date(r.invoice.due)}` : ''}.` : 'Du får en samlad faktura från Eventbolaget, 30 dagar netto.'}</p>
+          </div></section>
+        <section class="panel"><div class="panel-body" style="display:flex;flex-direction:column;gap:12px">
+          <div class="contact">${EB.avatar(r.coordinator || 'Eventbolaget', 330)}<div class="lines"><b>${esc(r.coordinator || 'Tilldelas snart')}</b><span>Din eventkoordinator</span><span>${I('phone')}010-123 45 67</span></div></div>
+          <div class="field"><label for="custMsg">Fråga din koordinator</label><textarea id="custMsg" rows="3" placeholder="T.ex. kan vi lägga till fler mikrofoner?"></textarea></div>
+          <button class="btn btn-ghost" type="button" data-act="sendMsg">${I('send')}Skicka meddelande</button>
+        </div></section>
+      </aside>`;
+  }
+
+  function quoteCard(r, i, closed, cheapest) {
+    const s = EB.supplier(i.supplierId), q = i.quote, tot = EB.quoteTotal(q), open = ui.expanded.has(i.id);
+    const lines = open ? q.lines : q.lines.slice(0, 3);
+    const cls = i.status === 'accepterad' ? ' chosen' : i.status === 'avbojd' ? ' dim' : '';
+    return `<article class="quote${cls}">
+      <div class="qt"><div><a href="profil.html#${s.slug}">${esc(s.name)}</a><div class="sub">${s.reviews ? `<span class="rating">${I('star')}${F.rating(s.rating)} <small>(${s.reviews})</small></span>` : '<span class="pill">Ny</span>'}<span>${esc(s.city)}</span></div></div>
+        ${i.status === 'accepterad' ? EB.pill({ label: 'Vald', cls: 'st-ok' }) : i.status === 'avbojd' ? EB.pill({ label: 'Avböjd', cls: 'st-muted' }) : cheapest ? EB.pill({ label: 'Lägst pris', cls: 'st-new' }) : ''}</div>
+      <div class="price">${F.kr(tot)} <small>exkl. moms</small></div>
+      <ul>${lines.map(l => `<li><span>${l.qty > 1 ? l.qty + ' × ' : ''}${esc(l.name)}</span><span>${F.kr(l.qty * l.days * l.price)}</span></li>`).join('')}</ul>
+      ${q.lines.length > 3 ? `<button class="link" type="button" data-act="expand" data-id="${i.id}">${open ? 'Visa färre' : `Visa alla ${q.lines.length} rader`}</button>` : ''}
+      ${q.note ? `<p class="note">”${esc(q.note)}”</p>` : ''}
+      <p class="muted" style="font-size:12.5px">Giltig till ${F.date(q.validUntil)}</p>
+      ${!closed ? `<div class="acts">${i.status === 'offert' ? `<button class="btn btn-primary" type="button" data-act="accept" data-id="${i.id}">${I('check')}Välj offert</button><button class="btn btn-ghost" type="button" data-act="decline" data-id="${i.id}">Avböj</button>`
+        : i.status === 'accepterad' ? `<button class="link" type="button" data-act="undo" data-id="${i.id}">Ändra val</button>`
+        : i.status === 'avbojd' && q.validUntil >= EB.TODAY ? `<button class="link" type="button" data-act="reconsider" data-id="${i.id}">Ångra</button>` : ''}</div>` : ''}
+    </article>`;
+  }
+
+  const commit = msg => { EB.save(); render(); if (msg) EB.toast(msg); };
+  const find = id => { const r = selected(); return { r, i: r.items.find(x => x.id === id) }; };
+  EB.onChange(src => { if (src === 'remote' && !document.activeElement.matches('textarea')) render(); });
+  EB.actions(document, {
+    jump: el => { document.getElementById('cat-' + el.dataset.cat).scrollIntoView({ behavior: 'smooth' }); },
+    expand: el => { ui.expanded.has(el.dataset.id) ? ui.expanded.delete(el.dataset.id) : ui.expanded.add(el.dataset.id); render(); },
+    accept: el => { const { r, i } = find(el.dataset.id); EB.acceptItem(r, i, me().contact); commit(`Du valde ${EB.supplier(i.supplierId).name}. Vi bekräftar bokningen med uthyraren.`); },
+    decline: el => { const { r, i } = find(el.dataset.id); EB.declineItem(r, i, me().contact); commit('Offerten är avböjd'); },
+    undo: el => {
+      const { r, i } = find(el.dataset.id), cat = EB.supplier(i.supplierId).cat;
+      i.status = 'offert';
+      r.items.forEach(o => { if (o.status === 'avbojd' && EB.supplier(o.supplierId).cat === cat && o.quote && o.quote.validUntil >= EB.TODAY) o.status = 'offert'; });
+      EB.log(r, me().contact, `Ändrade sitt val inom ${EB.CAT[cat].name}`); commit('Du kan nu välja en annan offert');
+    },
+    reconsider: el => { const { r, i } = find(el.dataset.id); i.status = 'offert'; EB.log(r, me().contact, `Ångrade avböjd offert från ${EB.supplier(i.supplierId).name}`); commit('Offerten är aktiv igen'); },
+    sendMsg: () => { const t = $('#custMsg'); if (!t.value.trim()) return; const r = selected(); EB.log(r, me().contact, `Meddelande från kunden: ${t.value.trim()}`); commit(`Skickat till ${r.coordinator || 'Eventbolaget'}. Du får svar via mejl.`); },
+  });
+  $('#custSwitch').addEventListener('change', e => { db().session.customerId = e.target.value; EB.save(); if (location.hash) location.hash = ''; else render(); });
+  window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
+  render();
+})();
+</script>
+</body>
+</html>

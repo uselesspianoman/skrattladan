@@ -1,0 +1,772 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Eventbolaget Backoffice</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="assets/eb.css">
+<style>
+  .greet { display: flex; align-items: center; gap: 12px; }
+  .bk-list { display: flex; flex-direction: column; gap: 10px; }
+  .bk-month { font-family: var(--f-display); font-size: 18px; font-weight: 700; margin-top: 8px; text-transform: capitalize; }
+  .bk { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 14px 18px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); cursor: pointer; text-align: left; font: inherit; color: inherit; width: 100%; }
+  .bk:hover { border-color: var(--ink); }
+  .bk .body { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+  .bk .body b { font-size: 15.5px; }
+  .bk .sub { color: var(--muted); font-size: 13px; }
+  .bk .cats { display: flex; gap: 6px; flex-wrap: wrap; }
+  .bk .end { text-align: right; display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+  .bk .end b { font-variant-numeric: tabular-nums; }
+  .cpill { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; padding: 2px 9px 2px 4px; border-radius: 999px; background: var(--surface-2); color: var(--muted); }
+  .cpill .ico { width: 13px; height: 13px; }
+  .cpill.ok { background: var(--ok-soft); color: var(--ok); }
+  .cpill.wait { background: var(--wait-soft); color: var(--wait); }
+  @media (max-width: 640px) { .bk { grid-template-columns: auto minmax(0, 1fr); } .bk .end { grid-column: 1 / -1; flex-direction: row; justify-content: space-between; align-items: center; } }
+  .apps { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+  .app-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .app-card .top { display: flex; gap: 12px; align-items: center; }
+  .app-card .top b { display: block; font-size: 15.5px; }
+  .app-card .top span { font-size: 13px; color: var(--muted); }
+  .app-card .acts { display: flex; gap: 8px; margin-top: auto; }
+  .rates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 18px; }
+  .rate-row { display: flex; align-items: center; gap: 10px; }
+  .rate-row label { flex: 1; font-size: 14px; display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .rate-row input { width: 72px; text-align: right; }
+  .pct { position: relative; display: inline-flex; align-items: center; }
+  .pct::after { content: "%"; position: absolute; right: 10px; color: var(--muted); font-size: 13px; pointer-events: none; }
+  .pct input { padding-right: 26px; }
+  @media (max-width: 560px) { .rates { grid-template-columns: 1fr; } }
+  .cat-group { display: flex; flex-direction: column; gap: 8px; }
+  .cat-group h4 { font-family: var(--f-body); font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; letter-spacing: 0; }
+  .missing { border: 1px dashed var(--line); border-radius: var(--r-md); padding: 12px 14px; display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13.5px; flex-wrap: wrap; }
+  .missing .link { margin-left: auto; }
+  .picker { border: 1px solid var(--accent); border-radius: var(--r-md); background: var(--surface); overflow: hidden; }
+  .picker .ph { display: flex; gap: 10px; align-items: center; padding: 10px 14px; background: var(--accent-soft); flex-wrap: wrap; }
+  .picker .ph b { flex: 1; font-size: 14px; }
+  .picker .ph select { width: auto; }
+  .sum { display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; font-size: 14px; }
+  .sum .t { font-weight: 700; font-size: 16px; padding-top: 8px; border-top: 1px solid var(--line); }
+  .sum .r { text-align: right; font-variant-numeric: tabular-nums; }
+  .feed .row { padding-block: 11px; }
+  .feed .row .body b { font-weight: 500; white-space: normal; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side dark" id="side" aria-label="Huvudmeny"></aside>
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+    <main class="view" id="view"></main>
+  </div>
+</div>
+
+<script src="assets/eb.js"></script>
+<script>
+(() => {
+  const ME = 'Sara Lind';
+  const F = EB.fmt, I = EB.icon, esc = EB.esc;
+  const $ = s => document.querySelector(s);
+  const catIco = (cat, size) => `<span class="cat-ico ${size || ''}" style="--h:${EB.CAT[cat].h}">${I(cat)}</span>`;
+  const db = () => EB.db;
+  let current = 'oversikt';
+  const ui = { reqF: 'alla', reqQ: '', reqCoord: 'alla', supTab: 'anslutna', supQ: '', supCat: 'alla', custQ: '', ecoTab: 'fakturor', bookTab: 'kommande', confirmReset: false };
+  let P = {}; // panelstatus
+
+  const greeting = () => { const h = new Date().getHours(); return h < 10 ? 'God morgon' : h < 17 ? 'Hej' : 'God kväll'; };
+  const reqsBy = s => db().requests.filter(r => EB.reqStatus(r) === s);
+  const overdue = () => db().requests.filter(r => EB.invoiceStatus(r) === 'forfallen');
+
+  /* ---------- Sidomeny ---------- */
+  function renderSide() {
+    const apps = db().applications.filter(a => a.status === 'ny').length;
+    const drift = [
+      { id: 'oversikt', label: 'Översikt', icon: 'grid' },
+      { id: 'forfragningar', label: 'Förfrågningar', icon: 'inbox', count: reqsBy('ny').length },
+      { id: 'bokningar', label: 'Bokningar', icon: 'calendar' },
+    ];
+    const reg = [
+      { id: 'uthyrare', label: 'Uthyrare', icon: 'store', count: apps },
+      { id: 'kunder', label: 'Kunder', icon: 'users' },
+      { id: 'ekonomi', label: 'Ekonomi', icon: 'wallet', count: overdue().length },
+      { id: 'installningar', label: 'Inställningar', icon: 'gear' },
+    ];
+    $('#side').innerHTML = `
+      <a class="brand" href="#oversikt"><span class="logo-mark">${I('logo')}</span>Eventbolaget</a>
+      <div class="role-tag">Backoffice</div>
+      <nav class="side-nav">
+        <div class="side-group">Drift</div>${EB.sideNav(drift, current)}
+        <div class="side-group">Register</div>${EB.sideNav(reg, current)}
+      </nav>
+      <div class="side-foot">
+        <div class="me">${EB.avatar(ME, 330)}<div><b>${ME}</b><span>Eventkoordinator</span></div></div>
+        <div class="side-mini">
+          <a href="index.html">${I('external')}Webbplats</a>
+          <a href="uthyrare.html">${I('store')}Uthyrarportal</a>
+          <a href="logga-in.html">${I('logout')}Logga ut</a>
+        </div>
+      </div>`;
+  }
+
+  function topbar(title, sub, actions) {
+    $('#topbar').innerHTML = `<div><h1>${title}</h1>${sub ? `<div class="sub">${sub}</div>` : ''}</div><div class="actions">${actions || ''}</div>`;
+  }
+  const newReqBtn = `<button class="btn btn-primary" type="button" data-act="newReq">${I('plus')}Ny förfrågan</button>`;
+
+  /* ---------- Översikt ---------- */
+  function vOversikt() {
+    topbar(`${greeting()}, Sara`, `${F.weekday(EB.TODAY)} ${F.date(EB.TODAY)}`, newReqBtn);
+    const stages = [
+      { s: 'ny', label: 'Nya', hint: 'att skicka ut', val: r => 0 },
+      { s: 'skickad', label: 'Inväntar offerter', hint: 'offererat', val: r => EB.reqQuoted(r) + EB.reqValue(r) },
+      { s: 'offerter', label: 'Hos kund', hint: 'offererat', val: r => EB.reqQuoted(r) + EB.reqValue(r) },
+      { s: 'bokad', label: 'Bokade', hint: 'bokat värde', val: r => EB.reqValue(r) },
+    ].map(st => { const list = reqsBy(st.s); return { ...st, n: list.length, v: list.reduce((a, r) => a + st.val(r), 0), guests: list.reduce((a, r) => a + r.guests, 0) }; });
+    const maxN = Math.max(...stages.map(s => s.n), 1);
+
+    const todos = buildTodos();
+    const upcoming = db().requests.filter(r => !r.cancelled && r.date >= EB.TODAY).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 6);
+    const feed = db().requests.flatMap(r => (r.log || []).map(l => ({ ...l, r }))).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 7);
+    const ytd = db().history.reduce((a, h) => a + h[1], 0);
+
+    return `
+      <section class="pipeline" aria-label="Pipeline">
+        ${stages.map(st => `
+          <a class="stage" href="#forfragningar" data-act="gotoReq" data-f="${st.s}">
+            <span class="top"><span class="muted" style="font-size:13.5px;font-weight:600">${st.label}</span>${EB.pill(EB.REQ_STATUS[st.s])}</span>
+            <span class="n">${st.n}</span>
+            <span class="v">${st.s === 'ny' ? `${F.num(st.guests)} gäster totalt` : `${F.kr(st.v)} ${st.hint}`}</span>
+            <span class="bar"><i style="width:${st.n / maxN * 100}%"></i></span>
+          </a>`).join('')}
+      </section>
+
+      <div class="cols">
+        <section class="panel">
+          <div class="panel-head"><h2>Att göra</h2><span class="sub">${todos.length} saker kräver åtgärd</span></div>
+          <div class="rows">${todos.length ? todos.map(t => `
+            <button class="row" type="button" data-act="${t.act}" data-id="${t.id || ''}" data-f="${t.f || ''}">
+              <span class="dot-ico ${t.kind}">${I(t.icon)}</span>
+              <span class="body"><b>${esc(t.title)}</b><span>${esc(t.sub)}</span></span>
+              <span class="end">${I('chevron')}</span>
+            </button>`).join('') : `<div class="empty">${I('check')}<p>Allt är gjort. Bra jobbat!</p></div>`}</div>
+        </section>
+        <section class="panel">
+          <div class="panel-head"><h2>Kommande event</h2><span class="end"><a class="link" href="#bokningar">Alla ${I('arrow')}</a></span></div>
+          <div class="rows">${upcoming.map(r => {
+            const d = EB.parse(r.date); const c = EB.customer(r.customerId);
+            return `<button class="row" type="button" data-act="openReq" data-id="${r.id}">
+              <span class="datebox"><span class="m">${EB.MON[d.getMonth()]}</span><span class="d">${d.getDate()}</span></span>
+              <span class="body"><b>${esc(r.title)}</b><span>${esc(c.company)} · ${esc(r.city)} · ${F.num(r.guests)} gäster</span></span>
+              <span class="end">${EB.pill(EB.REQ_STATUS[EB.reqStatus(r)])}<span class="muted">om ${EB.daysUntil(r.date)} d</span></span>
+            </button>`; }).join('')}</div>
+        </section>
+      </div>
+
+      <div class="cols">
+        <section class="panel">
+          <div class="panel-head"><div><h2>Bokat ordervärde per månad</h2><div class="sub">2026, alla kategorier</div></div><span class="end"><span class="muted">Hittills i år</span><b class="num" style="font-size:18px">${F.tkr(ytd)}</b></span></div>
+          <div class="panel-body"><div class="chart" id="chart">${barChart(db().history)}</div></div>
+        </section>
+        <section class="panel feed">
+          <div class="panel-head"><h2>Senaste händelser</h2></div>
+          <div class="rows">${feed.map(l => `
+            <button class="row" type="button" data-act="openReq" data-id="${l.r.id}">
+              ${EB.avatar(l.who)}
+              <span class="body"><b>${esc(l.text)}</b><span>${esc(l.who)} · ${esc(l.r.title)} · ${F.when(l.at)}</span></span>
+            </button>`).join('')}</div>
+        </section>
+      </div>`;
+  }
+
+  function buildTodos() {
+    const t = [];
+    reqsBy('ny').forEach(r => { const c = EB.customer(r.customerId); t.push({ act: 'openReq', id: r.id, kind: 'new', icon: 'inbox', title: `Ny förfrågan: ${r.title}`, sub: `${c.contact} · ${r.guests} gäster · ${F.date(r.date)}` }); });
+    db().requests.forEach(r => {
+      if (r.cancelled) return;
+      r.items.forEach(i => {
+        const s = EB.supplier(i.supplierId);
+        if (i.status === 'vantar' && i.sentAt && EB.daysUntil(i.sentAt.slice(0, 10)) <= -2)
+          t.push({ act: 'openReq', id: r.id, kind: 'wait', icon: 'clock', title: `Påminn ${s.name}`, sub: `${r.title} · väntat ${-EB.daysUntil(i.sentAt.slice(0, 10))} dagar på offert` });
+        if (i.status === 'offert' && i.quote && EB.daysUntil(i.quote.validUntil) <= 21 && EB.daysUntil(i.quote.validUntil) >= 0)
+          t.push({ act: 'openReq', id: r.id, kind: 'info', icon: 'file', title: `Offert från ${s.name} går ut ${F.short(i.quote.validUntil)}`, sub: `${r.title} · påminn kunden om att välja` });
+      });
+    });
+    db().applications.filter(a => a.status === 'ny').forEach(a => t.push({ act: 'gotoApps', kind: 'new', icon: 'store', title: `Ny ansökan: ${a.company}`, sub: `${EB.CAT[a.cat].name} · ${a.city}` }));
+    overdue().forEach(r => t.push({ act: 'gotoEco', f: 'fakturor', kind: 'bad', icon: 'alert', title: `Faktura ${r.invoice.no} är förfallen`, sub: `${EB.customer(r.customerId).company} · förföll ${F.short(r.invoice.due)}` }));
+    const planned = db().requests.flatMap(r => r.items.filter(i => i.payout && i.payout.status === 'planerad'));
+    if (planned.length) t.push({ act: 'gotoEco', f: 'utbetalningar', kind: 'ok', icon: 'bank', title: `${planned.length} utbetalningar att godkänna`, sub: `Totalt ${F.kr(planned.reduce((a, i) => a + EB.quoteTotal(i.quote) - EB.itemCommission(i), 0))}` });
+    return t;
+  }
+
+  function barChart(data) {
+    const W = 640, H = 230, pl = 52, pr = 8, pt = 22, pb = 26, iw = W - pl - pr, ih = H - pt - pb;
+    const max = 2500000, ticks = [0, 500000, 1000000, 1500000, 2000000, 2500000];
+    const bw = iw / data.length, barW = Math.min(30, bw * 0.6), r = 4;
+    const y = v => pt + ih - v / max * ih;
+    let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Stapeldiagram över bokat ordervärde per månad 2026">`;
+    s += `<g class="grid">${ticks.map(t => `<line x1="${pl}" x2="${W - pr}" y1="${y(t)}" y2="${y(t)}"/>`).join('')}</g>`;
+    s += `<g class="axis">${ticks.map(t => `<text x="${pl - 8}" y="${y(t) + 4}" text-anchor="end">${t === 0 ? '0' : (t / 1e6).toLocaleString('sv-SE') + ' mkr'}</text>`).join('')}`;
+    s += data.map((d, i) => `<text x="${pl + i * bw + bw / 2}" y="${H - 6}" text-anchor="middle">${d[0]}</text>`).join('') + `</g>`;
+    data.forEach((d, i) => {
+      const x = pl + i * bw + (bw - barW) / 2, top = y(d[1]), base = pt + ih;
+      s += `<rect class="hit" data-i="${i}" x="${pl + i * bw}" y="${pt}" width="${bw}" height="${ih}" tabindex="0" aria-label="${EB.MONTH[i]}: ${F.kr(d[1])}"/>`;
+      s += `<path class="bar" d="M${x},${base} V${top + r} Q${x},${top} ${x + r},${top} H${x + barW - r} Q${x + barW},${top} ${x + barW},${top + r} V${base} Z"/>`;
+    });
+    const last = data.length - 1;
+    s += `<text class="lbl" x="${pl + last * bw + bw / 2}" y="${y(data[last][1]) - 7}" text-anchor="middle">${F.tkr(data[last][1])}</text>`;
+    return s + `</svg><div class="chart-tip" id="chartTip" hidden></div>`;
+  }
+  function wireChart() {
+    const box = $('#chart'); if (!box) return;
+    const svg = box.querySelector('svg'), tip = $('#chartTip'), data = db().history;
+    const show = el => {
+      const i = Number(el.dataset.i), sc = svg.getBoundingClientRect().width / 640;
+      const bw = (640 - 60) / data.length, top = 22 + (230 - 48) - data[i][1] / 2500000 * (230 - 48);
+      tip.innerHTML = `<b>${EB.MONTH[i]} 2026</b>${F.kr(data[i][1])}`;
+      tip.style.left = (52 + i * bw + bw / 2) * sc + 'px'; tip.style.top = (top * sc - 8) + 'px'; tip.hidden = false;
+    };
+    box.querySelectorAll('.hit').forEach(h => { h.addEventListener('mouseenter', () => show(h)); h.addEventListener('focus', () => show(h)); h.addEventListener('mouseleave', () => tip.hidden = true); h.addEventListener('blur', () => tip.hidden = true); });
+  }
+
+  /* ---------- Förfrågningar ---------- */
+  function vForfragningar() {
+    topbar('Förfrågningar', `${db().requests.length} förfrågningar totalt`, newReqBtn);
+    const tabs = ['alla', 'ny', 'skickad', 'offerter', 'bokad', 'avslutad', 'avbruten'];
+    const count = s => s === 'alla' ? db().requests.length : reqsBy(s).length;
+    return `
+      <div class="toolbar">
+        <div class="tabs" role="tablist">${tabs.map(s => `<button class="tab" role="tab" type="button" aria-selected="${ui.reqF === s}" data-act="reqTab" data-f="${s}">${s === 'alla' ? 'Alla' : EB.REQ_STATUS[s].label}${s === 'ny' && count(s) ? ` <span class="n">${count(s)}</span>` : ` <span class="muted num">${count(s)}</span>`}</button>`).join('')}</div>
+      </div>
+      <div class="toolbar">
+        <div class="input-icon grow">${I('search')}<input class="input round" id="reqQ" type="search" placeholder="Sök på event, kund eller nummer" value="${esc(ui.reqQ)}" aria-label="Sök förfrågningar"></div>
+        <select class="input round" id="reqCoord" aria-label="Filtrera på koordinator" style="width:auto">
+          <option value="alla">Alla koordinatorer</option>${db().team.filter(t => t.role === 'Eventkoordinator').map(t => `<option ${ui.reqCoord === t.name ? 'selected' : ''}>${t.name}</option>`).join('')}<option value="none" ${ui.reqCoord === 'none' ? 'selected' : ''}>Ej tilldelad</option>
+        </select>
+      </div>
+      <section class="panel"><div class="table-wrap" id="reqTable"></div></section>`;
+  }
+  function renderReqTable() {
+    const q = ui.reqQ.trim().toLowerCase();
+    const list = db().requests.filter(r => {
+      const st = EB.reqStatus(r), c = EB.customer(r.customerId);
+      if (ui.reqF !== 'alla' && st !== ui.reqF) return false;
+      if (ui.reqCoord === 'none' ? r.coordinator : (ui.reqCoord !== 'alla' && r.coordinator !== ui.reqCoord)) return false;
+      return !q || [r.id, r.title, c.company, c.contact, r.city, r.type].join(' ').toLowerCase().includes(q);
+    }).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    $('#reqTable').innerHTML = list.length ? `<table class="tbl">
+      <thead><tr><th>Förfrågan</th><th>Eventdatum</th><th>Gäster</th><th>Uthyrare</th><th class="right">Värde</th><th>Koordinator</th><th>Status</th></tr></thead>
+      <tbody>${list.map(r => {
+        const c = EB.customer(r.customerId), sent = r.items.filter(i => i.status !== 'utkast'), quoted = r.items.filter(i => i.quote);
+        const val = EB.reqValue(r), qv = EB.reqQuoted(r);
+        return `<tr class="click" data-act="openReq" data-id="${r.id}" tabindex="0">
+          <td><span class="t-main">${esc(r.title)}</span><span class="t-sub mono">${r.id} · ${esc(c.company)}</span></td>
+          <td class="nowrap"><span class="t-main" style="font-weight:500">${F.shortY(r.date)}</span><span class="t-sub">${esc(r.city)}</span></td>
+          <td class="num">${F.num(r.guests)}</td>
+          <td class="nowrap">${sent.length ? `${quoted.length} av ${sent.length} offerter` : `<span class="muted">${r.items.length ? r.items.length + ' valda, ej skickade' : 'Inga valda'}</span>`}</td>
+          <td class="num nowrap">${val ? `<b>${F.kr(val)}</b>` : qv ? `<span class="muted">${F.kr(qv)}</span>` : '<span class="muted">–</span>'}</td>
+          <td class="nowrap">${r.coordinator ? `<span class="cell-flex">${EB.avatar(r.coordinator)}${esc(r.coordinator.split(' ')[0])}</span>` : '<span class="muted">Ej tilldelad</span>'}</td>
+          <td>${EB.pill(EB.REQ_STATUS[EB.reqStatus(r)])}</td></tr>`;
+      }).join('')}</tbody></table>` : `<div class="empty">${I('inbox')}<p>Inga förfrågningar matchar filtret.</p></div>`;
+  }
+
+  /* ---------- Förfrågan i sidopanel ---------- */
+  function openReq(id) { P = { reqId: id, quotes: new Set(), thread: null, pick: null, confirm: false }; EB.panel.open(reqPanel, { wide: true }); }
+  function reqPanel() {
+    const r = EB.request(P.reqId); if (!r) return '';
+    const c = EB.customer(r.customerId), st = EB.reqStatus(r), closed = st === 'avslutad' || st === 'avbruten';
+    const cats = [...new Set([...r.wants, ...r.items.map(i => EB.supplier(i.supplierId).cat)])];
+    const drafts = r.items.filter(i => i.status === 'utkast');
+    const val = EB.reqValue(r), com = EB.reqCommission(r);
+    const coords = db().team.filter(t => t.role === 'Eventkoordinator');
+
+    const itemHtml = i => {
+      const s = EB.supplier(i.supplierId), meta = EB.ITEM_STATUS[i.status], tot = EB.quoteTotal(i.quote);
+      const nMsg = EB.thread(r.id, s.id).length, open = P.quotes.has(i.id);
+      const acts = [];
+      if (!closed) {
+        if (i.status === 'vantar') acts.push(`<button class="btn btn-ghost btn-sm" type="button" data-act="remind" data-id="${i.id}">${I('bell')}Påminn</button>`);
+        if (i.status === 'offert') acts.push(`<button class="btn btn-ok btn-sm" type="button" data-act="acceptItem" data-id="${i.id}">${I('check')}Acceptera för kunden</button>`, `<button class="btn btn-ghost btn-sm" type="button" data-act="declineItem" data-id="${i.id}">Avböj</button>`);
+        if (i.status === 'accepterad') acts.push(`<button class="btn btn-ghost btn-sm" type="button" data-act="undoItem" data-id="${i.id}">Ångra val</button>`);
+        if (i.status === 'utkast' || i.status === 'vantar' || i.status === 'nekad') acts.push(`<button class="btn btn-ghost btn-sm" type="button" data-act="removeItem" data-id="${i.id}">${I('trash')}Ta bort</button>`);
+      }
+      if (i.quote) acts.push(`<button class="btn btn-ghost btn-sm" type="button" data-act="toggleQuote" data-id="${i.id}">${I('file')}${open ? 'Dölj offert' : 'Visa offert'}</button>`);
+      if (i.status !== 'utkast') acts.push(`<button class="btn btn-ghost btn-sm" type="button" data-act="toggleThread" data-id="${i.id}">${I('chat')}Meddelanden${nMsg ? ` (${nMsg})` : ''}</button>`);
+      return `<div class="item${i.status === 'accepterad' ? ' st-sel' : ''}">
+        <div class="item-head">
+          <div class="who"><b>${esc(s.name)}</b><span>${esc(s.city)} · ${s.reviews ? `★ ${F.rating(s.rating)}` : 'Ny uthyrare'}${i.sentAt && i.status === 'vantar' ? ` · skickad ${F.when(i.sentAt)}` : ''}</span></div>
+          ${tot ? `<span class="amt">${F.kr(tot)}</span>` : ''}
+          ${EB.pill(meta)}
+        </div>
+        ${acts.length ? `<div class="item-actions">${acts.join('')}</div>` : ''}
+        ${open && i.quote ? quoteHtml(i.quote) : ''}
+        ${P.thread === i.id ? threadHtml(r.id, s.id) : ''}
+      </div>`;
+    };
+
+    return `
+      <div class="drawer-head">
+        <div class="t">
+          <div class="meta"><span class="mono">${r.id}</span>${EB.pill(EB.REQ_STATUS[st])}<span>Inkom ${F.when(r.createdAt)}</span></div>
+          <h2>${esc(r.title)}</h2>
+        </div>
+        <button class="icon-btn drawer-close" type="button" aria-label="Stäng">${I('close')}</button>
+      </div>
+      <div class="drawer-body">
+        <div class="facts">
+          <div><span>Typ</span><b>${esc(r.type)}</b></div>
+          <div><span>Datum</span><b>${F.date(r.date)}</b></div>
+          <div><span>Gäster</span><b class="num">${F.num(r.guests)}</b></div>
+          <div><span>Ort</span><b>${esc(r.city)}</b></div>
+          <div><span>Koordinator</span><select id="reqCoordSel" aria-label="Koordinator"><option value="">Ej tilldelad</option>${coords.map(t => `<option ${r.coordinator === t.name ? 'selected' : ''}>${t.name}</option>`).join('')}</select></div>
+        </div>
+        <div class="cols even" style="gap:12px">
+          <div class="box contact">${EB.avatar(c.contact)}<div class="lines"><b>${esc(c.company)}</b><span>${esc(c.contact)} · ${esc(c.type)}</span><span>${I('mail')}${esc(c.email)}</span>${c.phone ? `<span>${I('phone')}${esc(c.phone)}</span>` : ''}</div></div>
+          ${r.msg ? `<div class="box soft"><div class="section-t" style="margin-bottom:6px">Kundens önskemål</div><p style="font-size:14px">${esc(r.msg)}</p></div>` : `<div class="box soft muted" style="font-size:14px">Kunden har inte skrivit något meddelande.</div>`}
+        </div>
+
+        <div class="section-t">Uthyrare per kategori<span class="end">${!closed ? `<button class="link" type="button" data-act="pick" data-cat="${cats[0] || 'lokal'}">${I('plus')}Lägg till uthyrare</button>` : ''}</span></div>
+        ${P.pick ? pickerHtml(r) : ''}
+        ${cats.map(cat => {
+          const its = r.items.filter(i => EB.supplier(i.supplierId).cat === cat);
+          return `<div class="cat-group"><h4>${catIco(cat, 'sm')}${EB.CAT[cat].name}</h4>
+            ${its.length ? `<div class="items">${its.map(itemHtml).join('')}</div>` : `<div class="missing">${I('info')}Ingen uthyrare vald än${!closed ? `<button class="link" type="button" data-act="pick" data-cat="${cat}">Föreslå uthyrare ${I('arrow')}</button>` : ''}</div>`}
+          </div>`;
+        }).join('') || `<div class="missing">Kunden har inte valt några kategorier.</div>`}
+
+        <div class="cols even" style="gap:12px">
+          <div class="box"><div class="section-t" style="margin-bottom:10px">Ekonomi</div>
+            <div class="sum">
+              <span>Accepterat ordervärde</span><span class="r">${F.kr(val)}</span>
+              <span>Offererat, ej valt</span><span class="r">${F.kr(EB.reqQuoted(r))}</span>
+              <span>Vår provision</span><span class="r">${F.kr(com)}</span>
+              <span class="t">Kunden betalar inkl. moms</span><span class="t r">${F.kr(val * 1.25)}</span>
+            </div>
+            ${r.invoice ? `<p class="muted" style="font-size:13px;margin-top:10px">Faktura ${r.invoice.no} · ${EB.INV_STATUS[EB.invoiceStatus(r)].label.toLowerCase()}</p>` : ''}
+          </div>
+          <div class="box"><div class="section-t" style="margin-bottom:8px">Intern anteckning</div>
+            <div class="field"><textarea id="reqNotes" rows="3" placeholder="Syns bara för Eventbolaget">${esc(r.notes || '')}</textarea></div>
+            <div style="margin-top:8px"><button class="btn btn-ghost btn-sm" type="button" data-act="saveNotes">Spara anteckning</button></div>
+          </div>
+        </div>
+
+        <div class="section-t">Historik</div>
+        <ul class="timeline">${(r.log || []).slice().reverse().map(l => `<li>${esc(l.text)}<span>${esc(l.who)} · ${F.when(l.at)}</span></li>`).join('')}</ul>
+      </div>
+      <div class="drawer-foot">
+        ${drafts.length && !r.cancelled ? `<button class="btn btn-primary" type="button" data-act="dispatch">${I('send')}Skicka till ${drafts.length} uthyrare</button>` : ''}
+        ${st === 'offerter' ? `<button class="btn btn-ghost" type="button" data-act="nudgeCustomer">${I('bell')}Påminn kunden</button>` : ''}
+        ${(st === 'bokad' || st === 'avslutad') && !r.invoice ? `<button class="btn btn-ghost" type="button" data-act="makeInvoice" data-id="${r.id}">${I('file')}Skapa faktura</button>` : ''}
+        <span class="grow"></span>
+        ${r.cancelled ? `<button class="btn btn-ghost" type="button" data-act="reopen">Återöppna</button>`
+          : st !== 'avslutad' ? `<button class="btn btn-danger${P.confirm ? ' confirm' : ''}" type="button" data-act="cancelReq">${P.confirm ? 'Klicka igen för att avbryta' : 'Avbryt förfrågan'}</button>` : ''}
+      </div>`;
+  }
+  function quoteHtml(q) {
+    return `<div class="item-quote"><table class="quote-lines"><tbody>${q.lines.map(l => `<tr><td>${esc(l.name)}<br><span class="muted" style="font-size:12px">${l.qty} st × ${l.days} ${l.days === 1 ? 'enhet' : 'enheter'} × ${F.kr(l.price)}</span></td><td class="r">${F.kr(l.qty * l.days * l.price)}</td></tr>`).join('')}</tbody>
+      <tfoot><tr><td>Summa exkl. moms</td><td class="r">${F.kr(EB.quoteTotal(q))}</td></tr></tfoot></table>
+      <p class="muted" style="font-size:12.5px;padding-top:6px">Skickad ${F.when(q.sentAt)} · giltig till ${F.date(q.validUntil)}</p>
+      ${q.note ? `<p class="note">”${esc(q.note)}”</p>` : ''}</div>`;
+  }
+  function threadHtml(reqId, sid) {
+    const msgs = EB.thread(reqId, sid);
+    return `<div class="item-quote" style="display:flex;flex-direction:column;gap:12px;padding-top:12px">
+      <div class="thread">${msgs.length ? msgs.map(m => `<div class="msg ${m.from === 'eb' ? 'me' : ''}"><div class="bubble">${esc(m.text)}</div><span class="by">${esc(m.who)} · ${F.when(m.at)}</span></div>`).join('') : '<p class="muted" style="font-size:13px">Inga meddelanden än.</p>'}</div>
+      <div class="composer"><textarea id="threadText" rows="1" placeholder="Skriv till uthyraren" aria-label="Meddelande"></textarea><button class="btn btn-primary btn-sm" type="button" data-act="sendMsg" data-sid="${sid}">${I('send')}Skicka</button></div>
+    </div>`;
+  }
+  function pickerHtml(r) {
+    const cat = P.pick, used = new Set(r.items.map(i => i.supplierId));
+    const list = db().suppliers.filter(s => s.cat === cat && s.status === 'aktiv' && !used.has(s.id))
+      .sort((a, b) => (b.city === r.city) - (a.city === r.city) || b.rating - a.rating);
+    return `<div class="picker">
+      <div class="ph"><b>Lägg till uthyrare</b>
+        <select class="input" id="pickCat" aria-label="Kategori">${EB.CATS.map(c => `<option value="${c.id}" ${c.id === cat ? 'selected' : ''}>${c.name}</option>`).join('')}</select>
+        <button class="icon-btn" type="button" data-act="closePick" aria-label="Stäng">${I('close')}</button></div>
+      <div class="rows">${list.length ? list.map(s => `<div class="row">${catIco(s.cat, 'sm')}<span class="body"><b>${esc(s.name)}</b><span>${esc(s.city)}${s.city === r.city ? ' · samma ort' : ''} · ${s.reviews ? '★ ' + F.rating(s.rating) : 'Ny'} · från ${F.num(s.from)} ${esc(s.unit)}</span></span>
+        <button class="btn btn-ghost btn-sm" type="button" data-act="addItem" data-sid="${s.id}">${I('plus')}Lägg till</button></div>`).join('')
+        : `<div class="empty" style="padding:20px">Alla aktiva uthyrare i kategorin är redan tillagda.</div>`}</div>
+    </div>`;
+  }
+
+  /* ---------- Ny förfrågan ---------- */
+  function newReqPanel(preCustomer) {
+    return () => `
+      <div class="drawer-head"><div class="t"><span class="eyebrow">Ny förfrågan</span><h2>Registrera en förfrågan</h2><div class="meta">För beställningar som kommer via telefon eller mejl.</div></div>
+        <button class="icon-btn drawer-close" type="button" aria-label="Stäng">${I('close')}</button></div>
+      <div class="drawer-body">
+        <div class="form-grid">
+          <div class="field span-2"><label for="nrCustomer">Kund</label><select id="nrCustomer" data-autofocus>
+            ${db().customers.map(c => `<option value="${c.id}" ${c.id === preCustomer ? 'selected' : ''}>${esc(c.company)} (${esc(c.contact)})</option>`).join('')}<option value="new">+ Ny kund</option></select></div>
+          <div class="span-2 form-grid" id="nrNewCust" hidden>
+            <div class="field"><label for="nrCompany">Företag eller namn</label><input id="nrCompany" placeholder="T.ex. Bergs Advokatbyrå"></div>
+            <div class="field"><label for="nrContact">Kontaktperson</label><input id="nrContact"></div>
+            <div class="field"><label for="nrEmail">E-post</label><input id="nrEmail" type="email"></div>
+            <div class="field"><label for="nrPhone">Telefon</label><input id="nrPhone" type="tel"></div>
+          </div>
+          <div class="field span-2"><label for="nrTitle">Eventets namn</label><input id="nrTitle" placeholder="T.ex. Sommarfest 2027"></div>
+          <div class="field"><label for="nrType">Typ av event</label><select id="nrType">${EB.EVENT_TYPES.map(t => `<option>${t}</option>`).join('')}</select></div>
+          <div class="field"><label for="nrDate">Datum</label><input id="nrDate" type="date" value="${EB.addDays(EB.TODAY, 90)}"></div>
+          <div class="field"><label for="nrGuests">Antal gäster</label><input id="nrGuests" type="number" min="1" value="100"></div>
+          <div class="field"><label for="nrCity">Ort</label><input id="nrCity" value="Stockholm"></div>
+          <div class="field span-2"><span class="label">Vad behöver kunden?</span>
+            <div style="display:flex;flex-wrap:wrap;gap:6px 18px">${EB.CATS.map(c => `<label class="check-row"><input type="checkbox" name="nrWants" value="${c.id}">${c.name}</label>`).join('')}</div></div>
+          <div class="field span-2"><label for="nrMsg">Önskemål</label><textarea id="nrMsg" rows="3"></textarea></div>
+        </div>
+        <p class="muted" id="nrErr" hidden style="color:var(--bad)">Fyll i eventets namn och välj minst en kategori.</p>
+      </div>
+      <div class="drawer-foot"><button class="btn btn-ghost drawer-close" type="button">Avbryt</button><span class="grow"></span><button class="btn btn-primary" type="button" data-act="createReq">Skapa förfrågan</button></div>`;
+  }
+
+  /* ---------- Bokningar ---------- */
+  function vBokningar() {
+    topbar('Bokningar', 'Event med minst en bekräftad uthyrare');
+    const all = db().requests.filter(r => !r.cancelled && EB.accepted(r).length);
+    const list = all.filter(r => ui.bookTab === 'kommande' ? r.date >= EB.TODAY : r.date < EB.TODAY)
+      .sort((a, b) => ui.bookTab === 'kommande' ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date));
+    const up = all.filter(r => r.date >= EB.TODAY);
+    const groups = {};
+    list.forEach(r => { const d = EB.parse(r.date), k = EB.MONTH[d.getMonth()] + ' ' + d.getFullYear(); (groups[k] = groups[k] || []).push(r); });
+    return `
+      <div class="kpis">
+        <div class="kpi"><span class="lbl">${I('calendar')}Kommande event</span><span class="val">${up.length}</span><span class="foot">närmast ${up.length ? F.short(up.sort((a, b) => a.date.localeCompare(b.date))[0].date) : '–'}</span></div>
+        <div class="kpi"><span class="lbl">${I('wallet')}Bokat värde, kommande</span><span class="val">${F.tkr(up.reduce((a, r) => a + EB.reqValue(r), 0))}</span><span class="foot">exkl. moms</span></div>
+        <div class="kpi"><span class="lbl">${I('store')}Bekräftade uthyrare</span><span class="val">${up.reduce((a, r) => a + EB.accepted(r).length, 0)}</span><span class="foot">i kommande event</span></div>
+        <div class="kpi"><span class="lbl">${I('clock')}Öppna poster</span><span class="val">${up.reduce((a, r) => a + r.items.filter(i => i.status === 'vantar' || i.status === 'offert').length, 0)}</span><span class="foot">väntar på offert eller kund</span></div>
+      </div>
+      <div class="toolbar"><div class="tabs" role="tablist">
+        <button class="tab" role="tab" type="button" aria-selected="${ui.bookTab === 'kommande'}" data-act="bookTab" data-f="kommande">Kommande</button>
+        <button class="tab" role="tab" type="button" aria-selected="${ui.bookTab === 'genomforda'}" data-act="bookTab" data-f="genomforda">Genomförda</button></div></div>
+      <div class="bk-list">${Object.keys(groups).length ? Object.entries(groups).map(([m, rs]) => `<div class="bk-month">${m}</div>` + rs.map(r => {
+        const d = EB.parse(r.date), c = EB.customer(r.customerId);
+        const cats = [...new Set([...r.wants, ...r.items.map(i => EB.supplier(i.supplierId).cat)])];
+        return `<button class="bk" type="button" data-act="openReq" data-id="${r.id}">
+          <span class="datebox"><span class="m">${EB.MON[d.getMonth()]}</span><span class="d">${d.getDate()}</span></span>
+          <span class="body"><b>${esc(r.title)}</b><span class="sub">${esc(c.company)} · ${esc(r.city)} · ${F.num(r.guests)} gäster · ${esc(r.coordinator || 'Ej tilldelad')}</span>
+            <span class="cats">${cats.map(cat => { const its = r.items.filter(i => EB.supplier(i.supplierId).cat === cat); const ok = its.some(i => i.status === 'accepterad'); return `<span class="cpill ${ok ? 'ok' : 'wait'}">${I(ok ? 'check' : 'clock')}${EB.CAT[cat].name}</span>`; }).join('')}</span></span>
+          <span class="end"><b>${F.kr(EB.reqValue(r))}</b>${EB.pill(EB.REQ_STATUS[EB.reqStatus(r)])}</span>
+        </button>`; }).join('')).join('') : `<div class="panel empty">${I('calendar')}<p>Inga bokningar här.</p></div>`}</div>`;
+  }
+
+  /* ---------- Uthyrare ---------- */
+  const supStats = s => {
+    const its = db().requests.flatMap(r => r.items.filter(i => i.supplierId === s.id).map(i => ({ i, r })));
+    const acc = its.filter(x => x.i.status === 'accepterad');
+    const y26 = acc.filter(x => x.r.date.startsWith('2026'));
+    return { its, acc, value: y26.reduce((a, x) => a + EB.quoteTotal(x.i.quote), 0), com: acc.reduce((a, x) => a + EB.itemCommission(x.i), 0) };
+  };
+  function vUthyrare() {
+    const apps = db().applications.filter(a => a.status === 'ny');
+    topbar('Uthyrare', `${db().suppliers.filter(s => s.status === 'aktiv').length} aktiva uthyrare i ${new Set(db().suppliers.map(s => s.city)).size} orter`);
+    return `
+      <div class="toolbar"><div class="tabs" role="tablist">
+        <button class="tab" role="tab" type="button" aria-selected="${ui.supTab === 'anslutna'}" data-act="supTab" data-f="anslutna">Anslutna <span class="muted num">${db().suppliers.length}</span></button>
+        <button class="tab" role="tab" type="button" aria-selected="${ui.supTab === 'ansokningar'}" data-act="supTab" data-f="ansokningar">Ansökningar ${apps.length ? `<span class="n">${apps.length}</span>` : ''}</button></div></div>
+      ${ui.supTab === 'anslutna' ? `
+      <div class="toolbar">
+        <div class="input-icon grow">${I('search')}<input class="input round" id="supQ" type="search" placeholder="Sök uthyrare, ort eller kontaktperson" value="${esc(ui.supQ)}" aria-label="Sök uthyrare"></div>
+        <select class="input round" id="supCat" style="width:auto" aria-label="Kategori"><option value="alla">Alla kategorier</option>${EB.CATS.map(c => `<option value="${c.id}" ${ui.supCat === c.id ? 'selected' : ''}>${c.name}</option>`).join('')}</select>
+      </div>
+      <section class="panel"><div class="table-wrap" id="supTable"></div></section>` : `
+      <div class="apps">${db().applications.slice().sort((a, b) => b.at.localeCompare(a.at)).map(a => `
+        <div class="app-card">
+          <div class="top">${catIco(a.cat)}<div style="min-width:0"><b>${esc(a.company)}</b><span>${EB.CAT[a.cat].name} · ${esc(a.city)}</span></div></div>
+          <div class="muted" style="font-size:13.5px;display:flex;flex-direction:column;gap:3px"><span>${esc(a.email)}</span><span>Ansökte ${F.when(a.at)}</span></div>
+          <div class="acts">${a.status === 'ny' ? `<button class="btn btn-primary btn-sm" type="button" data-act="approveApp" data-id="${a.id}">${I('check')}Godkänn</button><button class="btn btn-ghost btn-sm" type="button" data-act="rejectApp" data-id="${a.id}">Avböj</button>`
+            : EB.pill(a.status === 'godkänd' ? { label: 'Godkänd', cls: 'st-ok' } : { label: 'Avböjd', cls: 'st-muted' })}</div>
+        </div>`).join('') || `<div class="panel empty">${I('store')}<p>Inga ansökningar.</p></div>`}</div>`}`;
+  }
+  function renderSupTable() {
+    const el = $('#supTable'); if (!el) return;
+    const q = ui.supQ.trim().toLowerCase();
+    const list = db().suppliers.filter(s => (ui.supCat === 'alla' || s.cat === ui.supCat) && (!q || [s.name, s.city, s.contact, EB.CAT[s.cat].name].join(' ').toLowerCase().includes(q)));
+    el.innerHTML = list.length ? `<table class="tbl"><thead><tr><th>Uthyrare</th><th>Ort</th><th>Betyg</th><th class="right">Uppdrag</th><th class="right">Ordervärde 2026</th><th class="right">Provision</th><th>Status</th></tr></thead><tbody>
+      ${list.map(s => { const st = supStats(s); return `<tr class="click" data-act="openSup" data-id="${s.id}" tabindex="0">
+        <td><span class="cell-flex">${catIco(s.cat, 'sm')}<span><span class="t-main">${esc(s.name)}</span><span class="t-sub">${EB.CAT[s.cat].name}${s.contact ? ' · ' + esc(s.contact) : ''}</span></span></span></td>
+        <td>${esc(s.city)}</td>
+        <td>${s.reviews ? `<span class="rating">${I('star')}${F.rating(s.rating)} <small>(${s.reviews})</small></span>` : '<span class="muted">Ny</span>'}</td>
+        <td class="num">${st.acc.length}</td><td class="num">${F.kr(st.value)}</td><td class="num">${EB.rate(s)} %</td>
+        <td>${EB.pill(s.status === 'aktiv' ? { label: 'Aktiv', cls: 'st-ok' } : { label: 'Pausad', cls: 'st-muted' })}</td></tr>`; }).join('')}</tbody></table>`
+      : `<div class="empty">${I('store')}<p>Inga uthyrare matchar sökningen.</p></div>`;
+  }
+  function openSup(id) { P = { supId: Number(id) }; EB.panel.open(supPanel); }
+  function supPanel() {
+    const s = EB.supplier(P.supId), st = supStats(s);
+    return `
+      <div class="drawer-head"><div class="t"><div class="meta">${catIco(s.cat, 'sm')}<span>${EB.CAT[s.cat].name} · ${esc(s.city)}</span>${EB.pill(s.status === 'aktiv' ? { label: 'Aktiv', cls: 'st-ok' } : { label: 'Pausad', cls: 'st-muted' })}</div><h2>${esc(s.name)}</h2></div>
+        <button class="icon-btn drawer-close" type="button" aria-label="Stäng">${I('close')}</button></div>
+      <div class="drawer-body">
+        <div class="facts">
+          <div><span>Betyg</span><b>${s.reviews ? `★ ${F.rating(s.rating)} (${s.reviews})` : 'Inga än'}</b></div>
+          <div><span>Uppdrag</span><b class="num">${st.acc.length}</b></div>
+          <div><span>Ordervärde 2026</span><b class="num">${F.kr(st.value)}</b></div>
+          <div><span>Vår provision</span><b class="num">${F.kr(st.com)}</b></div>
+        </div>
+        <div class="box contact">${EB.avatar(s.contact || s.name)}<div class="lines"><b>${esc(s.contact || 'Kontaktperson saknas')}</b><span>${I('mail')}${esc(s.email)}</span>${s.phone ? `<span>${I('phone')}${esc(s.phone)}</span>` : ''}${s.orgnr ? `<span>${I('building')}Org.nr ${esc(s.orgnr)}</span>` : ''}<span>${I('calendar')}Ansluten ${F.date(s.joined)}</span></div></div>
+        <div class="box" style="display:flex;flex-direction:column;gap:14px">
+          <label class="switch"><input type="checkbox" id="supActive" ${s.status === 'aktiv' ? 'checked' : ''}><span class="track"></span>Synlig på webbplatsen och kan ta emot förfrågningar</label>
+          <div class="rate-row"><label for="supRate">Provision för den här uthyraren</label><span class="pct"><input class="input" id="supRate" type="number" min="0" max="30" step="0.5" value="${s.rate != null ? s.rate : ''}" placeholder="${EB.rate({ ...s, rate: null })}"></span><button class="btn btn-ghost btn-sm" type="button" data-act="saveRate">Spara</button></div>
+          <p class="muted" style="font-size:12.5px;margin-top:-6px">Lämna tomt för att använda kategorins standard.</p>
+        </div>
+        <div class="section-t">Uppdrag och förfrågningar</div>
+        <div class="panel"><div class="rows">${st.its.length ? st.its.sort((a, b) => b.r.date.localeCompare(a.r.date)).map(x => `
+          <button class="row" type="button" data-act="openReq" data-id="${x.r.id}"><span class="body"><b>${esc(x.r.title)}</b><span>${F.date(x.r.date)} · ${esc(EB.customer(x.r.customerId).company)}</span></span>
+          <span class="end">${EB.pill(EB.ITEM_STATUS[x.i.status])}${x.i.quote ? `<span class="num">${F.kr(EB.quoteTotal(x.i.quote))}</span>` : ''}</span></button>`).join('') : '<div class="empty">Inga uppdrag än.</div>'}</div></div>
+        <div class="section-t">Utbud</div>
+        <p class="muted" style="font-size:14px">${EB.products(s.id).filter(p => p.active).length} aktiva artiklar. Uthyraren hanterar utbud och priser i uthyrarportalen.</p>
+      </div>
+      <div class="drawer-foot">
+        <a class="btn btn-ghost" href="profil.html#${s.slug}">${I('eye')}Visa publik profil</a>
+        <span class="grow"></span>
+        <button class="btn btn-primary" type="button" data-act="impersonate">${I('store')}Öppna uthyrarportalen som ${esc(s.name.split(' ')[0])}</button>
+      </div>`;
+  }
+
+  /* ---------- Kunder ---------- */
+  const custStats = c => { const rs = db().requests.filter(r => r.customerId === c.id); return { rs, value: rs.reduce((a, r) => a + EB.reqValue(r), 0), last: rs.map(r => r.date).sort().pop() }; };
+  function vKunder() {
+    topbar('Kunder', `${db().customers.length} kunder`, `<button class="btn btn-primary" type="button" data-act="newReq">${I('plus')}Ny förfrågan</button>`);
+    return `<div class="toolbar"><div class="input-icon grow">${I('search')}<input class="input round" id="custQ" type="search" placeholder="Sök kund, kontaktperson eller ort" value="${esc(ui.custQ)}" aria-label="Sök kunder"></div></div>
+      <section class="panel"><div class="table-wrap" id="custTable"></div></section>`;
+  }
+  function renderCustTable() {
+    const el = $('#custTable'); if (!el) return;
+    const q = ui.custQ.trim().toLowerCase();
+    const list = db().customers.filter(c => !q || [c.company, c.contact, c.city, c.email].join(' ').toLowerCase().includes(q))
+      .map(c => ({ c, st: custStats(c) })).sort((a, b) => b.st.value - a.st.value);
+    el.innerHTML = `<table class="tbl"><thead><tr><th>Kund</th><th>Typ</th><th>Ort</th><th class="right">Event</th><th class="right">Ordervärde</th><th>Senaste event</th></tr></thead><tbody>
+      ${list.map(({ c, st }) => `<tr class="click" data-act="openCust" data-id="${c.id}" tabindex="0">
+        <td><span class="cell-flex">${EB.avatar(c.contact)}<span><span class="t-main">${esc(c.company)}</span><span class="t-sub">${esc(c.contact)} · ${esc(c.email)}</span></span></span></td>
+        <td><span class="pill">${esc(c.type)}</span></td><td>${esc(c.city)}</td><td class="num">${st.rs.length}</td><td class="num">${F.kr(st.value)}</td>
+        <td class="nowrap">${st.last ? F.shortY(st.last) : '–'}</td></tr>`).join('')}</tbody></table>`;
+  }
+  function openCust(id) { P = { custId: id }; EB.panel.open(custPanel); }
+  function custPanel() {
+    const c = EB.customer(P.custId), st = custStats(c);
+    return `
+      <div class="drawer-head"><div class="t"><div class="meta"><span class="pill">${esc(c.type)}</span><span>Kund sedan ${F.date(c.since)}</span></div><h2>${esc(c.company)}</h2></div>
+        <button class="icon-btn drawer-close" type="button" aria-label="Stäng">${I('close')}</button></div>
+      <div class="drawer-body">
+        <div class="facts"><div><span>Event</span><b>${st.rs.length}</b></div><div><span>Ordervärde</span><b class="num">${F.kr(st.value)}</b></div><div><span>Provision</span><b class="num">${F.kr(st.rs.reduce((a, r) => a + EB.reqCommission(r), 0))}</b></div></div>
+        <div class="box contact">${EB.avatar(c.contact)}<div class="lines"><b>${esc(c.contact)}</b><span>${I('mail')}${esc(c.email)}</span>${c.phone ? `<span>${I('phone')}${esc(c.phone)}</span>` : ''}<span>${I('pin')}${esc(c.city)}</span></div></div>
+        <div class="section-t">Förfrågningar och event</div>
+        <div class="panel"><div class="rows">${st.rs.sort((a, b) => b.date.localeCompare(a.date)).map(r => `
+          <button class="row" type="button" data-act="openReq" data-id="${r.id}"><span class="body"><b>${esc(r.title)}</b><span>${r.id} · ${F.date(r.date)} · ${F.num(r.guests)} gäster</span></span>
+          <span class="end">${EB.pill(EB.REQ_STATUS[EB.reqStatus(r)])}<span class="num">${EB.reqValue(r) ? F.kr(EB.reqValue(r)) : ''}</span></span></button>`).join('') || '<div class="empty">Inga förfrågningar.</div>'}</div></div>
+      </div>
+      <div class="drawer-foot"><a class="btn btn-ghost" href="mitt-event.html" data-act="viewAsCustomer" data-id="${c.id}">${I('eye')}Visa kundens sida</a><span class="grow"></span><button class="btn btn-primary" type="button" data-act="newReq" data-id="${c.id}">${I('plus')}Ny förfrågan</button></div>`;
+  }
+
+  /* ---------- Ekonomi ---------- */
+  function vEkonomi() {
+    topbar('Ekonomi', 'Kundfakturor, provision och utbetalningar till uthyrare');
+    const rs = db().requests.filter(r => !r.cancelled && EB.accepted(r).length);
+    const inv = s => rs.filter(r => EB.invoiceStatus(r) === s);
+    const sum = list => list.reduce((a, r) => a + EB.reqValue(r) * 1.25, 0);
+    const com26 = db().requests.filter(r => r.date.startsWith('2026') && !r.cancelled).reduce((a, r) => a + EB.reqCommission(r), 0);
+    const planned = rs.flatMap(r => r.items.filter(i => i.payout && i.payout.status === 'planerad'));
+    return `
+      <div class="kpis five">
+        <div class="kpi"><span class="lbl">${I('file')}Fakturerat 2026</span><span class="val">${F.tkr(sum([...inv('skickad'), ...inv('betald'), ...inv('forfallen')]))}</span><span class="foot">inkl. moms</span></div>
+        <div class="kpi"><span class="lbl">${I('clock')}Obetalt</span><span class="val">${F.tkr(sum(inv('skickad')))}</span><span class="foot">${inv('skickad').length} fakturor inom förfallodag</span></div>
+        <button class="kpi" type="button" data-act="ecoTab" data-f="fakturor"><span class="lbl" style="color:var(--bad)">${I('alert')}Förfallet</span><span class="val">${F.kr(sum(inv('forfallen')))}</span><span class="foot">${inv('forfallen').length} faktura</span></button>
+        <div class="kpi"><span class="lbl">${I('wallet')}Provision 2026</span><span class="val">${F.tkr(com26)}</span><span class="foot">på genomförda och bokade event</span></div>
+        <button class="kpi" type="button" data-act="ecoTab" data-f="utbetalningar"><span class="lbl">${I('bank')}Att betala ut</span><span class="val">${F.tkr(planned.reduce((a, i) => a + EB.quoteTotal(i.quote) - EB.itemCommission(i), 0))}</span><span class="foot">${planned.length} planerade utbetalningar</span></button>
+      </div>
+      <div class="toolbar"><div class="tabs" role="tablist">
+        <button class="tab" role="tab" type="button" aria-selected="${ui.ecoTab === 'fakturor'}" data-act="ecoTab" data-f="fakturor">Kundfakturor</button>
+        <button class="tab" role="tab" type="button" aria-selected="${ui.ecoTab === 'utbetalningar'}" data-act="ecoTab" data-f="utbetalningar">Utbetalningar</button></div>
+        ${ui.ecoTab === 'utbetalningar' && planned.length ? `<button class="btn btn-primary" type="button" data-act="payAll" style="margin-left:auto">${I('bank')}Betala ut alla planerade</button>` : ''}
+      </div>
+      <section class="panel"><div class="table-wrap">${ui.ecoTab === 'fakturor' ? invoiceTable(rs) : payoutTable(rs)}</div></section>`;
+  }
+  function invoiceTable(rs) {
+    const rows = rs.slice().sort((a, b) => b.date.localeCompare(a.date));
+    return `<table class="tbl"><thead><tr><th>Faktura</th><th>Kund och event</th><th class="right">Exkl. moms</th><th class="right">Moms 25 %</th><th class="right">Att betala</th><th>Förfaller</th><th>Status</th><th></th></tr></thead><tbody>
+      ${rows.map(r => { const v = EB.reqValue(r), s = EB.invoiceStatus(r), c = EB.customer(r.customerId);
+        const act = !r.invoice ? `<button class="btn btn-ghost btn-sm" type="button" data-act="makeInvoice" data-id="${r.id}">Skapa</button>`
+          : s === 'utkast' ? `<button class="btn btn-primary btn-sm" type="button" data-act="sendInvoice" data-id="${r.id}">${I('send')}Skicka</button>`
+          : s === 'skickad' || s === 'forfallen' ? `<span style="display:inline-flex;gap:6px">${s === 'forfallen' ? `<button class="btn btn-ghost btn-sm" type="button" data-act="remindInvoice" data-id="${r.id}">Påminn</button>` : ''}<button class="btn btn-ok btn-sm" type="button" data-act="paidInvoice" data-id="${r.id}">${I('check')}Betald</button></span>` : `<span class="muted" style="font-size:13px">${F.short(r.invoice.paidAt)}</span>`;
+        return `<tr><td class="mono nowrap">${r.invoice ? r.invoice.no : '–'}</td>
+          <td><span class="t-main">${esc(c.company)}</span><span class="t-sub"><button class="link" type="button" data-act="openReq" data-id="${r.id}" style="font-weight:500">${esc(r.title)}</button> · ${F.short(r.date)}</span></td>
+          <td class="num nowrap">${F.kr(v)}</td><td class="num nowrap">${F.kr(v * .25)}</td><td class="num nowrap"><b>${F.kr(v * 1.25)}</b></td>
+          <td class="nowrap">${r.invoice && r.invoice.due ? F.shortY(r.invoice.due) : '–'}</td>
+          <td>${s ? EB.pill(EB.INV_STATUS[s]) : EB.pill({ label: 'Ej skapad', cls: 'st-muted' })}</td><td class="right nowrap">${act}</td></tr>`; }).join('')}</tbody></table>`;
+  }
+  function payoutTable(rs) {
+    const rows = rs.flatMap(r => EB.accepted(r).map(i => ({ r, i }))).filter(x => x.r.date < EB.TODAY || x.i.payout)
+      .sort((a, b) => (a.i.payout ? a.i.payout.status === 'planerad' ? 0 : 2 : 1) - (b.i.payout ? b.i.payout.status === 'planerad' ? 0 : 2 : 1) || b.r.date.localeCompare(a.r.date));
+    if (!rows.length) return `<div class="empty">${I('bank')}<p>Inga utbetalningar än.</p></div>`;
+    return `<table class="tbl"><thead><tr><th>Uthyrare</th><th>Event</th><th class="right">Ordervärde</th><th class="right">Provision</th><th class="right">Utbetalning</th><th>Datum</th><th>Status</th><th></th></tr></thead><tbody>
+      ${rows.map(({ r, i }) => { const s = EB.supplier(i.supplierId), v = EB.quoteTotal(i.quote), com = EB.itemCommission(i), p = i.payout;
+        const meta = !p ? { label: 'Väntar på kundbetalning', cls: 'st-muted' } : p.status === 'planerad' ? { label: 'Planerad', cls: 'st-wait' } : { label: 'Utbetald', cls: 'st-ok' };
+        return `<tr><td><span class="cell-flex">${catIco(s.cat, 'sm')}<span class="t-main">${esc(s.name)}</span></span></td>
+          <td><span class="t-main" style="font-weight:500">${esc(r.title)}</span><span class="t-sub">${F.short(r.date)}</span></td>
+          <td class="num nowrap">${F.kr(v)}</td><td class="num nowrap muted">−${F.kr(com)} <small>(${EB.rate(s)} %)</small></td><td class="num nowrap"><b>${F.kr(v - com)}</b></td>
+          <td class="nowrap">${p ? F.shortY(p.date) : '–'}</td><td>${EB.pill(meta)}</td>
+          <td class="right">${p && p.status === 'planerad' ? `<button class="btn btn-primary btn-sm" type="button" data-act="payOut" data-id="${i.id}">Betala ut</button>` : ''}</td></tr>`; }).join('')}</tbody></table>`;
+  }
+
+  /* ---------- Inställningar ---------- */
+  function vInstallningar() {
+    topbar('Inställningar', 'Provision, team och notiser');
+    const st = db().settings;
+    return `
+      <div class="cols even">
+        <section class="panel"><div class="panel-head"><div><h2>Provision per kategori</h2><div class="sub">Dras från uthyrarens ordervärde. Tomt fält ger standard.</div></div></div>
+          <div class="panel-body" style="display:flex;flex-direction:column;gap:16px">
+            <div class="rate-row"><label for="rateDefault"><b>Standardprovision</b></label><span class="pct"><input class="input" id="rateDefault" type="number" min="0" max="30" step="0.5" value="${st.defaultRate}"></span></div>
+            <div class="rates">${EB.CATS.map(c => `<div class="rate-row"><label for="rate-${c.id}">${catIco(c.id, 'sm')}${c.name}</label><span class="pct"><input class="input" id="rate-${c.id}" data-rate="${c.id}" type="number" min="0" max="30" step="0.5" value="${st.rates[c.id] != null ? st.rates[c.id] : ''}" placeholder="${st.defaultRate}"></span></div>`).join('')}</div>
+            <div><button class="btn btn-primary" type="button" data-act="saveRates">Spara provisioner</button></div>
+          </div></section>
+        <div style="display:flex;flex-direction:column;gap:20px;min-width:0">
+          <section class="panel"><div class="panel-head"><h2>Team</h2><span class="sub">${db().team.length} personer</span></div>
+            <div class="rows">${db().team.map(t => `<div class="row">${EB.avatar(t.name)}<span class="body"><b>${esc(t.name)}</b><span>${esc(t.role)} · ${esc(t.email)}</span></span></div>`).join('')}</div>
+            <div class="panel-body" style="border-top:1px solid var(--line)"><div class="form-grid">
+              <div class="field"><label for="tmName">Namn</label><input id="tmName" placeholder="Förnamn Efternamn"></div>
+              <div class="field"><label for="tmRole">Roll</label><select id="tmRole"><option>Eventkoordinator</option><option>Ekonomi</option><option>Administratör</option></select></div>
+              <div class="span-2"><button class="btn btn-ghost" type="button" data-act="addTeam">${I('plus')}Bjud in</button></div></div></div>
+          </section>
+          <section class="panel"><div class="panel-head"><h2>Notiser</h2></div>
+            <div class="panel-body" style="display:flex;flex-direction:column;gap:14px">${[['newRequest', 'Mejla mig när en ny förfrågan kommer in'], ['quote', 'Mejla mig när en uthyrare lämnar offert'], ['overdue', 'Varna när en faktura förfaller'], ['weekly', 'Veckosammanställning varje måndag']].map(([k, l]) => `
+              <label class="switch"><input type="checkbox" data-notify="${k}" ${st.notify[k] ? 'checked' : ''}><span class="track"></span>${l}</label>`).join('')}</div>
+          </section>
+          <section class="panel"><div class="panel-head"><h2>Demodata</h2></div>
+            <div class="panel-body" style="display:flex;flex-direction:column;gap:12px"><p class="muted" style="font-size:14px">Prototypen sparar allt i den här webbläsaren. Återställ för att börja om med exempeldatat.</p>
+              <div><button class="btn btn-danger${ui.confirmReset ? ' confirm' : ''}" type="button" data-act="resetDemo">${I('refresh')}${ui.confirmReset ? 'Klicka igen för att återställa' : 'Återställ demodata'}</button></div></div>
+          </section>
+        </div>
+      </div>`;
+  }
+
+  /* ---------- Rendering ---------- */
+  const VIEWS = { oversikt: vOversikt, forfragningar: vForfragningar, bokningar: vBokningar, uthyrare: vUthyrare, kunder: vKunder, ekonomi: vEkonomi, installningar: vInstallningar };
+  function render(v) {
+    if (v) { if (v !== current) ui.confirmReset = false; current = v; }
+    renderSide();
+    $('#view').innerHTML = VIEWS[current]();
+    if (current === 'oversikt') wireChart();
+    if (current === 'forfragningar') renderReqTable();
+    if (current === 'uthyrare') renderSupTable();
+    if (current === 'kunder') renderCustTable();
+  }
+  const commit = (msg) => { EB.save(); render(); EB.panel.refresh(); if (msg) EB.toast(msg); };
+  EB.onChange(src => { if (src === 'remote') { render(); EB.panel.refresh(); } });
+
+  /* ---------- Åtgärder ---------- */
+  const curReq = () => EB.request(P.reqId);
+  const itemById = id => curReq().items.find(i => i.id === id);
+  EB.actions(document, {
+    gotoReq: el => { ui.reqF = el.dataset.f; location.hash = 'forfragningar'; if (current === 'forfragningar') render(); },
+    gotoApps: () => { ui.supTab = 'ansokningar'; location.hash = 'uthyrare'; if (current === 'uthyrare') render(); },
+    gotoEco: el => { ui.ecoTab = el.dataset.f || 'fakturor'; location.hash = 'ekonomi'; if (current === 'ekonomi') render(); },
+    reqTab: el => { ui.reqF = el.dataset.f; render(); },
+    bookTab: el => { ui.bookTab = el.dataset.f; render(); },
+    supTab: el => { ui.supTab = el.dataset.f; render(); },
+    ecoTab: el => { ui.ecoTab = el.dataset.f; render(); },
+    openReq: el => openReq(el.dataset.id),
+    openSup: el => openSup(el.dataset.id),
+    openCust: el => openCust(el.dataset.id),
+    newReq: el => { P = {}; EB.panel.open(newReqPanel(el.dataset.id || null), {}); },
+
+    toggleQuote: el => { P.quotes.has(el.dataset.id) ? P.quotes.delete(el.dataset.id) : P.quotes.add(el.dataset.id); EB.panel.refresh(); },
+    toggleThread: el => { P.thread = P.thread === el.dataset.id ? null : el.dataset.id; EB.panel.refresh(); },
+    pick: el => { P.pick = el.dataset.cat; EB.panel.refresh(); },
+    closePick: () => { P.pick = null; EB.panel.refresh(); },
+    addItem: el => {
+      const r = curReq(), s = EB.supplier(el.dataset.sid);
+      r.items.push({ id: EB.uid('i'), supplierId: s.id, status: 'utkast', quote: null, sentAt: null, checks: [false, false, false, false], payout: null });
+      if (!r.wants.includes(s.cat)) r.wants.push(s.cat);
+      EB.log(r, ME, `Lade till ${s.name}`); commit(`${s.name} tillagd. Skicka när du är klar.`);
+    },
+    removeItem: el => { const r = curReq(), i = itemById(el.dataset.id), s = EB.supplier(i.supplierId); r.items = r.items.filter(x => x !== i); EB.log(r, ME, `Tog bort ${s.name}`); commit(`${s.name} borttagen`); },
+    dispatch: () => {
+      const r = curReq(), d = r.items.filter(i => i.status === 'utkast');
+      d.forEach(i => { i.status = 'vantar'; i.sentAt = EB.nowIso(); });
+      if (!r.coordinator) r.coordinator = ME;
+      EB.log(r, ME, `Skickade förfrågan till ${d.length} uthyrare`); commit(`Förfrågan skickad till ${d.length} uthyrare`);
+    },
+    remind: el => { const r = curReq(), i = itemById(el.dataset.id), s = EB.supplier(i.supplierId);
+      EB.sendMessage(r.id, s.id, 'eb', ME, `Påminnelse: kan ni lämna offert för ${r.title} (${F.date(r.date)})? Kunden vill gärna ha svar inom två dagar.`);
+      EB.log(r, ME, `Påminde ${s.name}`); commit(`Påminnelse skickad till ${s.name}`); },
+    acceptItem: el => { const r = curReq(); EB.acceptItem(r, itemById(el.dataset.id), ME + ' för kunden'); commit('Offerten är accepterad'); },
+    declineItem: el => { const r = curReq(); EB.declineItem(r, itemById(el.dataset.id), ME + ' för kunden'); commit('Offerten är avböjd'); },
+    undoItem: el => { const r = curReq(), i = itemById(el.dataset.id); i.status = 'offert'; EB.log(r, ME, `Ångrade val av ${EB.supplier(i.supplierId).name}`); commit('Valet är ångrat'); },
+    sendMsg: el => { const t = $('#threadText'); if (!t.value.trim()) return; const r = curReq(); EB.sendMessage(r.id, el.dataset.sid, 'eb', ME, t.value.trim()); commit('Meddelandet är skickat'); },
+    saveNotes: () => { curReq().notes = $('#reqNotes').value; commit('Anteckningen är sparad'); },
+    nudgeCustomer: () => { const r = curReq(); EB.log(r, ME, 'Påminde kunden om att välja offerter'); commit(`Påminnelse skickad till ${EB.customer(r.customerId).contact}`); },
+    cancelReq: () => { if (!P.confirm) { P.confirm = true; EB.panel.refresh(); return; } const r = curReq(); r.cancelled = true; P.confirm = false; EB.log(r, ME, 'Avbröt förfrågan'); commit('Förfrågan är avbruten'); },
+    reopen: () => { const r = curReq(); r.cancelled = false; EB.log(r, ME, 'Återöppnade förfrågan'); commit('Förfrågan är återöppnad'); },
+    createReq: () => {
+      const v = id => document.getElementById(id).value.trim();
+      const wants = [...document.querySelectorAll('input[name="nrWants"]:checked')].map(x => x.value);
+      if (!v('nrTitle') || !wants.length) { $('#nrErr').hidden = false; return; }
+      let cid = v('nrCustomer');
+      if (cid === 'new') {
+        if (!v('nrCompany')) { $('#nrErr').hidden = false; $('#nrErr').textContent = 'Fyll i kundens namn.'; return; }
+        cid = EB.uid('c'); db().customers.push({ id: cid, company: v('nrCompany'), contact: v('nrContact') || v('nrCompany'), email: v('nrEmail'), phone: v('nrPhone'), city: v('nrCity'), type: 'Företag', since: EB.TODAY });
+      }
+      const id = EB.nextReqId();
+      db().requests.push({ id, customerId: cid, title: v('nrTitle'), type: v('nrType'), date: v('nrDate'), guests: Number(v('nrGuests')) || 0, city: v('nrCity'), createdAt: EB.nowIso(), coordinator: ME, wants, msg: v('nrMsg'), items: [], log: [{ at: EB.nowIso(), who: ME, text: 'Förfrågan registrerad i backoffice' }], notes: '', invoice: null });
+      EB.save(); render(); EB.toast(`${id} är skapad`); openReq(id); P.pick = wants[0]; EB.panel.refresh();
+    },
+
+    approveApp: el => {
+      const a = db().applications.find(x => x.id === el.dataset.id), id = Math.max(...db().suppliers.map(s => s.id)) + 1;
+      const slug = a.company.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      const tpl = { lokal: [15000, 'kr/dag'], scen: [9000, 'kr/dag'], ljud: [4500, 'kr/dag'], ljus: [5000, 'kr/dag'], monter: [1600, 'kr/m²'], talt: [7000, 'kr/dag'], mobler: [150, 'kr/st'], catering: [350, 'kr/kuvert'], personal: [420, 'kr/tim'], transport: [1100, 'kr/tim'] }[a.cat];
+      db().suppliers.push({ id, slug, name: a.company, cat: a.cat, city: a.city, rating: 0, reviews: 0, from: tpl[0], unit: tpl[1], spec: 'ny på Eventbolaget', desc: `${a.company} hyr ut inom ${EB.CAT[a.cat].name.toLowerCase()} i ${a.city} med omnejd.`, tags: [EB.CAT[a.cat].name], status: 'aktiv', contact: '', joined: EB.TODAY, email: a.email, phone: '', orgnr: '', rate: null });
+      a.status = 'godkänd'; commit(`${a.company} är godkänd och syns nu på webbplatsen`);
+    },
+    rejectApp: el => { const a = db().applications.find(x => x.id === el.dataset.id); a.status = 'avböjd'; commit(`Ansökan från ${a.company} är avböjd`); },
+    saveRate: () => { const s = EB.supplier(P.supId), v = $('#supRate').value; s.rate = v === '' ? null : Number(v); commit(`Provision för ${s.name}: ${EB.rate(s)} %`); },
+    impersonate: () => { db().session.supplierId = P.supId; EB.save(); location.href = 'uthyrare.html'; },
+    viewAsCustomer: el => { db().session.customerId = el.dataset.id; EB.save(); location.href = 'mitt-event.html'; },
+
+    makeInvoice: el => {
+      const r = EB.request(el.dataset.id), n = Math.max(1043, ...db().requests.filter(x => x.invoice).map(x => Number(x.invoice.no.slice(2)))) + 1;
+      r.invoice = { no: 'F-' + n, status: 'utkast', sentAt: null, due: null, paidAt: null }; EB.log(r, 'Nora Ali', `Skapade faktura F-${n}`); commit(`Faktura F-${n} skapad som utkast`);
+    },
+    sendInvoice: el => { const r = EB.request(el.dataset.id); Object.assign(r.invoice, { status: 'skickad', sentAt: EB.TODAY, due: EB.addDays(EB.TODAY, 30) }); EB.log(r, 'Nora Ali', `Skickade faktura ${r.invoice.no}`); commit(`Faktura ${r.invoice.no} skickad till ${EB.customer(r.customerId).email}`); },
+    remindInvoice: el => { const r = EB.request(el.dataset.id); EB.log(r, 'Nora Ali', `Skickade betalningspåminnelse för ${r.invoice.no}`); commit('Betalningspåminnelse skickad'); },
+    paidInvoice: el => {
+      const r = EB.request(el.dataset.id); Object.assign(r.invoice, { status: 'betald', paidAt: EB.TODAY });
+      const pd = [EB.addDays(EB.TODAY, 2), EB.addDays(r.date, 10)].sort().pop();
+      EB.accepted(r).forEach(i => { if (!i.payout) i.payout = { status: 'planerad', date: pd }; });
+      EB.log(r, 'Nora Ali', `Faktura ${r.invoice.no} betald`); commit(`${r.invoice.no} är betald. Utbetalningar planerade ${F.short(pd)}.`);
+    },
+    payOut: el => { const i = db().requests.flatMap(r => r.items).find(x => x.id === el.dataset.id); i.payout = { status: 'utbetald', date: EB.TODAY }; commit(`${F.kr(EB.quoteTotal(i.quote) - EB.itemCommission(i))} utbetalt till ${EB.supplier(i.supplierId).name}`); },
+    payAll: () => { let n = 0; db().requests.forEach(r => r.items.forEach(i => { if (i.payout && i.payout.status === 'planerad') { i.payout = { status: 'utbetald', date: EB.TODAY }; n++; } })); commit(`${n} utbetalningar genomförda`); },
+
+    saveRates: () => {
+      const st = db().settings; st.defaultRate = Number($('#rateDefault').value) || 0;
+      document.querySelectorAll('[data-rate]').forEach(inp => { if (inp.value === '') delete st.rates[inp.dataset.rate]; else st.rates[inp.dataset.rate] = Number(inp.value); });
+      commit('Provisionerna är sparade');
+    },
+    addTeam: () => { const n = $('#tmName').value.trim(); if (!n) { $('#tmName').focus(); return; } db().team.push({ name: n, role: $('#tmRole').value, email: n.split(' ')[0].toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '') + '@eventbolaget.se' }); commit(`Inbjudan skickad till ${n}`); },
+    resetDemo: () => { if (!ui.confirmReset) { ui.confirmReset = true; render(); return; } EB.reset(); },
+  });
+
+  document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('tr.click')) e.target.click(); });
+  document.addEventListener('input', e => {
+    if (e.target.id === 'reqQ') { ui.reqQ = e.target.value; renderReqTable(); }
+    if (e.target.id === 'supQ') { ui.supQ = e.target.value; renderSupTable(); }
+    if (e.target.id === 'custQ') { ui.custQ = e.target.value; renderCustTable(); }
+  });
+  document.addEventListener('change', e => {
+    const t = e.target;
+    if (t.id === 'reqCoord') { ui.reqCoord = t.value; renderReqTable(); }
+    if (t.id === 'supCat') { ui.supCat = t.value; renderSupTable(); }
+    if (t.id === 'reqCoordSel') { const r = curReq(); r.coordinator = t.value || null; EB.log(r, ME, t.value ? `Tilldelade ${t.value}` : 'Tog bort koordinator'); commit('Koordinator uppdaterad'); }
+    if (t.id === 'pickCat') { P.pick = t.value; EB.panel.refresh(); }
+    if (t.id === 'nrCustomer') $('#nrNewCust').hidden = t.value !== 'new';
+    if (t.id === 'supActive') { const s = EB.supplier(P.supId); s.status = t.checked ? 'aktiv' : 'pausad'; commit(`${s.name} är ${t.checked ? 'aktiv' : 'pausad'}`); }
+    if (t.dataset.notify) { db().settings.notify[t.dataset.notify] = t.checked; EB.save(); EB.toast('Notisinställningen är sparad'); }
+  });
+
+  EB.router(Object.keys(VIEWS), 'oversikt', render);
+})();
+</script>
+</body>
+</html>

@@ -1,3 +1,4 @@
+<meta charset="utf-8">
 <title>Eventbolaget</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -418,6 +419,15 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .drawer-foot .btn { width: 100%; padding: 13px; }
 .info { background: var(--accent-soft); color: var(--ink); border-radius: 12px; padding: 12px 14px; font-size: 13.5px; display: flex; gap: 10px; }
 .info svg { width: 18px; height: 18px; color: var(--accent); flex: none; margin-top: 1px; }
+.card-title h3 a { text-decoration: none; }
+.card-title h3 a:hover { color: var(--accent); }
+a.card-media { text-decoration: none; }
+.card .pill + .pill, .card-title .pill { white-space: nowrap; }
+.success .fine a { color: var(--accent); }
+.toasts { position: fixed; z-index: 60; right: max(20px, env(safe-area-inset-right, 0px)); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 8px; align-items: flex-end; pointer-events: none; }
+.toast-msg { background: var(--ink); color: var(--bg); padding: 11px 16px 11px 12px; border-radius: 12px; display: flex; gap: 10px; align-items: center; font-size: 14px; font-weight: 500; box-shadow: var(--shadow); max-width: min(380px, calc(100vw - 32px)); transition: opacity .3s; }
+.toast-msg .ico { width: 18px; height: 18px; color: var(--spot); flex: none; }
+.toast-msg.out { opacity: 0; }
 </style>
 
 <!-- Icon sprite -->
@@ -459,7 +469,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
       <a href="#fragor">Frågor</a>
     </nav>
     <div class="nav-right">
-      <a class="btn btn-ghost hide-sm" href="#for-uthyrare">Bli uthyrare</a>
+      <a class="btn btn-ghost hide-sm" href="logga-in.html">Logga in</a>
       <button class="btn btn-primary basket-btn" id="openBasket" type="button" aria-haspopup="dialog">
         <svg><use href="#i-list"/></svg><span class="lbl">Min förfrågan</span><span class="badge" id="basketCount">0</span>
       </button>
@@ -683,9 +693,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
         <a class="logo" href="#top"><span class="logo-mark"><svg><use href="#i-logo"/></svg></span>Eventbolaget</a>
         <p>Marknadsplatsen som kopplar ihop arrangörer med uthyrare av allt som behövs för mässor, konferenser och fester.</p>
       </div>
-      <div><h4>Arrangörer</h4><ul><li><a href="#utbud">Hitta uthyrare</a></li><li><a href="#kategorier">Kategorier</a></li><li><a href="#sa-funkar-det">Så funkar det</a></li></ul></div>
-      <div><h4>Uthyrare</h4><ul><li><a href="#for-uthyrare">Bli uthyrare</a></li><li><a href="#fragor">Villkor och provision</a></li></ul></div>
-      <div><h4>Kontakt</h4><ul><li>hej@eventbolaget.se</li><li>010-123 45 67</li><li>Vardagar 08–17</li></ul></div>
+      <div><h4>Arrangörer</h4><ul><li><a href="#utbud">Hitta uthyrare</a></li><li><a href="#kategorier">Kategorier</a></li><li><a href="#sa-funkar-det">Så funkar det</a></li><li><a href="mitt-event.html">Mina event</a></li></ul></div>
+      <div><h4>Uthyrare</h4><ul><li><a href="#for-uthyrare">Bli uthyrare</a></li><li><a href="uthyrare.html">Uthyrarportal</a></li><li><a href="#fragor">Villkor och provision</a></li></ul></div>
+      <div><h4>Kontakt</h4><ul><li>hej@eventbolaget.se</li><li>010-123 45 67</li><li>Vardagar 08–17</li><li><a href="logga-in.html">Logga in</a> · <a href="backoffice.html">Backoffice</a></li></ul></div>
     </div>
     <div class="foot-bottom"><span>© 2026 Eventbolaget</span><span>Prototyp. Uthyrare, priser och siffror är exempel.</span></div>
   </div>
@@ -704,40 +714,12 @@ button, input, select, textarea { font: inherit; color: inherit; }
   </form>
 </aside>
 
+<script src="assets/eb.js"></script>
 <script>
 (() => {
-  const CATS = [
-    { id: 'lokal',     name: 'Lokaler',       h: 220, count: 312 },
-    { id: 'scen',      name: 'Scen & truss',  h: 255, count: 86 },
-    { id: 'ljud',      name: 'Ljud & bild',   h: 195, count: 143 },
-    { id: 'ljus',      name: 'Ljus',          h: 45,  count: 97 },
-    { id: 'monter',    name: 'Mässmontrar',   h: 340, count: 64 },
-    { id: 'talt',      name: 'Tält & mark',   h: 140, count: 71 },
-    { id: 'mobler',    name: 'Möbler',        h: 25,  count: 118 },
-    { id: 'catering',  name: 'Catering',      h: 10,  count: 204 },
-    { id: 'personal',  name: 'Personal',      h: 170, count: 92 },
-    { id: 'transport', name: 'Transport',     h: 205, count: 53 },
-  ];
-  const CAT = Object.fromEntries(CATS.map(c => [c.id, c]));
-
-  const SUPPLIERS = [
-    { id: 1,  name: 'Hamnmagasinet',          cat: 'lokal',     city: 'Göteborg',  rating: 4.9, reviews: 128, from: '28 000', unit: 'kr/dag',    spec: 'upp till 400 pers.', desc: 'Industrilokal vid kajen med takhöjd 9 m, lastport och eget kök.', tags: ['Bankett', 'Konferens', 'Lastport'] },
-    { id: 2,  name: 'Glasrummet',             cat: 'lokal',     city: 'Stockholm', rating: 4.8, reviews: 96,  from: '19 500', unit: 'kr/dag',    spec: '180 pers. bio',      desc: 'Ljus takvåning på Södermalm med terrass och utsikt över vattnet.', tags: ['Mingel', 'Lansering'] },
-    { id: 3,  name: 'Söderscen Rental',       cat: 'scen',      city: 'Stockholm', rating: 4.7, reviews: 74,  from: '9 500',  unit: 'kr/dag',    spec: 'scen 4–16 m',        desc: 'Modulscener, trussportaler och rigg. Montering ingår.', tags: ['Rigg', 'Montering'] },
-    { id: 4,  name: 'Ljudbolaget Väst',       cat: 'ljud',      city: 'Göteborg',  rating: 4.9, reviews: 211, from: '6 800',  unit: 'kr/dag',    spec: 'PA · LED-vägg',      desc: 'Ljudsystem, mikrofoner och LED-väggar med tekniker på plats.', tags: ['LED-vägg', 'Tekniker'] },
-    { id: 5,  name: 'Norrljus Produktion',    cat: 'ljus',      city: 'Umeå',      rating: 4.8, reviews: 58,  from: '7 200',  unit: 'kr/dag',    spec: '120 moving heads',   desc: 'Ljusdesign och utrustning för konserter, galor och mässor.', tags: ['Ljusdesign', 'Gala'] },
-    { id: 6,  name: 'Monterverkstan',         cat: 'monter',    city: 'Stockholm', rating: 4.7, reviews: 89,  from: '1 900',  unit: 'kr/m²',     spec: 'monter 9–200 m²',    desc: 'Systemmontrar och specialbyggen, från ritning till rivning.', tags: ['Ritning', 'Bygg & riv'] },
-    { id: 7,  name: 'Expo Modul Syd',         cat: 'monter',    city: 'Malmö',     rating: 4.6, reviews: 41,  from: '1 450',  unit: 'kr/m²',     spec: 'återbrukbara moduler', desc: 'Modulära montrar i trä och textil som återanvänds mellan mässor.', tags: ['Hållbart', 'Textilväggar'] },
-    { id: 8,  name: 'Tältmästarna',           cat: 'talt',      city: 'Örebro',    rating: 4.8, reviews: 133, from: '12 000', unit: 'kr/dag',    spec: 'tält 50–2 000 m²',   desc: 'Partytält och hallar med golv, värme och belysning.', tags: ['Golv', 'Värme'] },
-    { id: 9,  name: 'Loungerent',             cat: 'mobler',    city: 'Stockholm', rating: 4.6, reviews: 67,  from: '180',    unit: 'kr/st',     spec: '4 000 artiklar',     desc: 'Loungemöbler, barbord och ståbord i flera stilar.', tags: ['Lounge', 'Barbord'] },
-    { id: 10, name: 'Smakfabriken Catering',  cat: 'catering',  city: 'Malmö',     rating: 4.9, reviews: 184, from: '395',    unit: 'kr/kuvert', spec: '20–1 500 kuvert',    desc: 'Säsongsmenyer, mingelplock och frukost för mässor.', tags: ['Vegetariskt', 'Mingel'] },
-    { id: 11, name: 'Crew & Co',              cat: 'personal',  city: 'Stockholm', rating: 4.7, reviews: 102, from: '450',    unit: 'kr/tim',    spec: '600 i personalpoolen', desc: 'Värdar, garderob, scenarbetare och säkerhetspersonal.', tags: ['Värdar', 'Scenarbetare'] },
-    { id: 12, name: 'Truckline Eventlogistik', cat: 'transport', city: 'Jönköping', rating: 4.8, reviews: 49, from: '1 200',  unit: 'kr/tim',    spec: 'lastbil med bakgavellyft', desc: 'Transport, lager och mässlogistik över hela Sverige.', tags: ['Lager', 'Mässlogistik'] },
-    { id: 13, name: 'Kvarnen Event',          cat: 'lokal',     city: 'Uppsala',   rating: 4.7, reviews: 52,  from: '14 000', unit: 'kr/dag',    spec: 'upp till 220 pers.', desc: 'Kvarnbyggnad från 1800-talet för bröllop och företagsfester.', tags: ['Bröllop', 'Fest'] },
-    { id: 14, name: 'Bild & Skärm Nord',      cat: 'ljud',      city: 'Luleå',     rating: 4.6, reviews: 33,  from: '4 900',  unit: 'kr/dag',    spec: 'projektorer · skärmar', desc: 'Presentationsteknik och streaming för konferenser.', tags: ['Streaming', 'Konferens'] },
-    { id: 15, name: 'Skånes Festtält',        cat: 'talt',      city: 'Malmö',     rating: 4.5, reviews: 38,  from: '6 500',  unit: 'kr/dag',    spec: 'tält 20–400 m²',     desc: 'Tält till trädgårdsfester, marknader och mindre festivaler.', tags: ['Festival', 'Marknad'] },
-  ];
-  const CITIES = [...new Set(SUPPLIERS.map(s => s.city))].sort((a, b) => a.localeCompare(b, 'sv'));
+  const CATS = EB.CATS, CAT = EB.CAT, F = EB.fmt;
+  const SUPPLIERS = () => EB.db.suppliers.filter(s => s.status === 'aktiv');
+  const basket = () => EB.db.basket;
 
   const STEPS = {
     kund: [
@@ -754,27 +736,32 @@ button, input, select, textarea { font: inherit; color: inherit; }
     ],
   };
 
-  const state = { cat: 'alla', city: 'alla', q: '', basket: new Set([1, 4, 10]), sent: false };
+  const state = { cat: 'alla', city: 'alla', q: '', sent: null };
   const $ = s => document.querySelector(s);
-  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const esc = EB.esc;
   const icon = id => `<svg><use href="#i-${id}"/></svg>`;
+  const cities = () => [...new Set(SUPPLIERS().map(s => s.city))].sort((a, b) => a.localeCompare(b, 'sv'));
 
   // Selects
   const catOptions = (all) => (all ? `<option value="alla">${all}</option>` : '') + CATS.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
   $('#hsCat').innerHTML = catOptions('Allt till eventet');
   $('#suCat').innerHTML = catOptions('');
-  const cityOptions = `<option value="alla">Hela Sverige</option>` + CITIES.map(c => `<option value="${c}">${c}</option>`).join('');
-  $('#hsCity').innerHTML = cityOptions;
-  $('#city').innerHTML = cityOptions;
+  function renderCities() {
+    const opts = `<option value="alla">Hela Sverige</option>` + cities().map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+    const a = $('#hsCity').value, b = state.city;
+    $('#hsCity').innerHTML = opts; $('#city').innerHTML = opts;
+    $('#hsCity').value = a || 'alla'; $('#city').value = b;
+  }
+  renderCities();
 
-  // Category tiles
+  // Kategorirutor
   $('#cats').innerHTML = CATS.map(c => `
     <button class="cat" type="button" style="--h:${c.h}" data-cat="${c.id}" aria-pressed="false">
       <span class="cat-ico">${icon(c.id)}</span>
       <span><b>${esc(c.name)}</b><span class="mono">${c.count} uthyrare</span></span>
     </button>`).join('');
 
-  // Filter chips
+  // Filterchips
   $('#filterChips').innerHTML = `<button class="chip" type="button" data-cat="alla">Alla</button>` +
     CATS.map(c => `<button class="chip" type="button" data-cat="${c.id}">${esc(c.name)}</button>`).join('');
 
@@ -785,31 +772,31 @@ button, input, select, textarea { font: inherit; color: inherit; }
   }
 
   function renderGrid() {
-    const q = state.q.trim().toLowerCase();
-    const list = SUPPLIERS.filter(s =>
+    const q = state.q.trim().toLowerCase(), all = SUPPLIERS();
+    const list = all.filter(s =>
       (state.cat === 'alla' || s.cat === state.cat) &&
       (state.city === 'alla' || s.city === state.city) &&
       (!q || [s.name, s.desc, s.spec, CAT[s.cat].name, ...s.tags].join(' ').toLowerCase().includes(q))
     );
-    $('#resultCount').textContent = `Visar ${list.length} av ${SUPPLIERS.length} uthyrare`;
+    $('#resultCount').textContent = `Visar ${list.length} av ${all.length} uthyrare`;
     $('#grid').innerHTML = list.length ? list.map(s => {
-      const c = CAT[s.cat], added = state.basket.has(s.id);
+      const c = CAT[s.cat], added = basket().includes(s.id);
       return `
       <article class="card" style="--h:${c.h}">
-        <div class="card-media">
+        <a class="card-media" href="profil.html#${s.slug}" aria-label="Visa ${esc(s.name)}">
           <span class="tag">${esc(c.name)}</span>
           ${icon(c.id)}
           <span class="spec mono">${esc(s.spec)}</span>
-        </div>
+        </a>
         <div class="card-body">
           <div class="card-title">
-            <h3>${esc(s.name)}</h3>
-            <span class="rating"><svg><use href="#i-star"/></svg>${s.rating.toFixed(1).replace('.', ',')} <small>(${s.reviews})</small></span>
+            <h3><a href="profil.html#${s.slug}">${esc(s.name)}</a></h3>
+            ${s.reviews ? `<span class="rating"><svg><use href="#i-star"/></svg>${F.rating(s.rating)} <small>(${s.reviews})</small></span>` : '<span class="pill">Ny</span>'}
           </div>
           <p class="card-desc">${esc(s.desc)}</p>
           <div class="card-meta"><span class="pill">${esc(s.city)}</span>${s.tags.map(t => `<span class="pill">${esc(t)}</span>`).join('')}</div>
           <div class="card-foot">
-            <span class="price">från <b>${s.from}</b> ${esc(s.unit)}</span>
+            <span class="price">från <b>${F.num(s.from)}</b> ${esc(s.unit)}</span>
             <button class="btn ${added ? '' : 'btn-primary'} add-btn" type="button" data-add="${s.id}" aria-pressed="${added}">
               ${added ? icon('check') + 'Tillagd' : icon('plus') + 'Lägg till'}
             </button>
@@ -841,11 +828,12 @@ button, input, select, textarea { font: inherit; color: inherit; }
   $('#heroSearch').addEventListener('submit', e => {
     e.preventDefault();
     $('#q').value = '';
-    $('#rqDate') && ($('#rqDate').value = $('#hsDate').value);
+    draft.date = $('#hsDate').value; draft.guests = $('#hsGuests').value;
+    if ($('#hsCity').value !== 'alla') draft.city = $('#hsCity').value;
     setFilter({ cat: $('#hsCat').value, city: $('#hsCity').value, q: '' }, true);
   });
 
-  // Steps tabs
+  // Så funkar det
   function renderSteps(who) {
     $('#steps').innerHTML = STEPS[who].map(s => `<li class="step"><span class="mono">${s.m}</span><h3>${s.t}</h3><p>${s.d}</p></li>`).join('');
     $('#steps').setAttribute('aria-labelledby', 'tab-' + who);
@@ -853,7 +841,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   }
   document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => renderSteps(t.id.replace('tab-', ''))));
 
-  // Floor plan
+  // Mässgolv
   (() => {
     const cells = [];
     const on = new Set([0, 2, 3, 5, 7, 9, 10, 12, 15, 16, 18, 19, 21]);
@@ -872,10 +860,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
     $('#floor').innerHTML = cells.join('');
   })();
 
-  // Basket / request drawer
+  // Förfrågan (sidopanel)
   const drawer = $('#drawer'), overlay = $('#overlay');
   let lastFocus = null;
   function openDrawer() {
+    if (!drawer.hidden) return;
     lastFocus = document.activeElement;
     drawer.hidden = false; overlay.hidden = false;
     requestAnimationFrame(() => { drawer.classList.add('show'); overlay.classList.add('show'); });
@@ -886,68 +875,102 @@ button, input, select, textarea { font: inherit; color: inherit; }
     drawer.classList.remove('show'); overlay.classList.remove('show');
     document.body.style.overflow = '';
     setTimeout(() => { drawer.hidden = true; overlay.hidden = true; }, 280);
+    if (location.hash === '#forfragan') location.hash = 'utbud';
     lastFocus && lastFocus.focus && lastFocus.focus();
   }
   $('#openBasket').addEventListener('click', openDrawer);
   $('#closeBasket').addEventListener('click', closeDrawer);
   overlay.addEventListener('click', closeDrawer);
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !drawer.hidden) closeDrawer(); });
+  const checkHash = () => { if (location.hash === '#forfragan') openDrawer(); };
+  window.addEventListener('hashchange', checkHash);
 
   function toggleBasket(id) {
-    state.basket.has(id) ? state.basket.delete(id) : state.basket.add(id);
-    state.sent = false;
+    const b = basket(), k = b.indexOf(id);
+    k >= 0 ? b.splice(k, 1) : b.push(id);
+    state.sent = null; EB.save();
     renderGrid(); renderBasket();
   }
 
-  const draft = { type: 'Konferens', date: '2027-03-12', guests: '240', city: 'Göteborg', msg: '' };
+  const draft = { type: 'Konferens', date: '2027-03-12', guests: '240', city: 'Göteborg', msg: '', title: '', name: '', company: '', email: '' };
+  const FIELDS = { rqTitle: 'title', rqType: 'type', rqDate: 'date', rqGuests: 'guests', rqCity: 'city', rqMsg: 'msg', rqName: 'name', rqCompany: 'company', rqEmail: 'email' };
 
   function renderBasket() {
-    $('#basketCount').textContent = state.basket.size;
+    $('#basketCount').textContent = basket().length;
     const body = $('#drawerBody'), foot = $('#drawerFoot');
     if (state.sent) {
-      body.innerHTML = `<div class="success"><span class="check">${icon('check')}</span><h3>Förfrågan skickad</h3>
-        <p class="fine">I den riktiga tjänsten går förfrågan nu till ${state.sentCount} uthyrare och du får offerterna samlade i en produktionsplan, oftast inom 36 timmar.</p>
-        <p class="fine">Det här är en prototyp, så inget har skickats.</p></div>`;
+      const r = EB.request(state.sent);
+      body.innerHTML = `<div class="success"><span class="check">${icon('check')}</span><h3>Förfrågan ${esc(r.id)} är skickad</h3>
+        <p class="fine">Din koordinator går igenom förfrågan och skickar den till ${r.items.length} ${r.items.length === 1 ? 'uthyrare' : 'uthyrare'}. Offerterna samlas på din sida Mina event, oftast inom 36 timmar.</p>
+        <a class="btn btn-primary" href="mitt-event.html#${r.id.toLowerCase()}">Följ förfrågan i Mina event</a>
+        <p class="fine">Prototyp: förfrågan syns nu också i <a href="backoffice.html#forfragningar">backoffice</a>.</p></div>`;
       foot.innerHTML = `<button class="btn btn-ghost" type="button" id="newRequest">Starta en ny förfrågan</button>`;
-      $('#newRequest').addEventListener('click', () => { state.sent = false; state.basket.clear(); renderGrid(); renderBasket(); });
+      $('#newRequest').addEventListener('click', () => { state.sent = null; renderGrid(); renderBasket(); });
       return;
     }
-    const items = SUPPLIERS.filter(s => state.basket.has(s.id));
+    const items = EB.db.suppliers.filter(s => basket().includes(s.id));
     body.innerHTML = (items.length ? `
-      <ul class="basket">${items.map(s => `<li style="--h:${CAT[s.cat].h}"><span class="plan-ico">${icon(s.cat)}</span><div><b>${esc(s.name)}</b><span>${esc(CAT[s.cat].name)} · ${esc(s.city)} · från ${s.from} ${esc(s.unit)}</span></div><button class="link-btn" type="button" data-remove="${s.id}" aria-label="Ta bort ${esc(s.name)}">Ta bort</button></li>`).join('')}</ul>`
+      <ul class="basket">${items.map(s => `<li style="--h:${CAT[s.cat].h}"><span class="plan-ico">${icon(s.cat)}</span><div><b>${esc(s.name)}</b><span>${esc(CAT[s.cat].name)} · ${esc(s.city)} · från ${F.num(s.from)} ${esc(s.unit)}</span></div><button class="link-btn" type="button" data-remove="${s.id}" aria-label="Ta bort ${esc(s.name)}">Ta bort</button></li>`).join('')}</ul>`
       : `<div class="drawer-empty"><p>Du har inte lagt till några uthyrare än.</p><a class="btn btn-ghost" href="#utbud" id="browseLink">Bläddra bland uthyrare</a></div>`) + `
+      <div class="form-row"><label for="rqTitle">Vad heter eventet?</label><input id="rqTitle" value="${esc(draft.title)}" placeholder="T.ex. Kickoff 2027"></div>
       <div class="form-2">
-        <div class="form-row"><label for="rqType">Typ av event</label><select id="rqType">${['Konferens', 'Mässa', 'Kickoff', 'Företagsfest', 'Bröllop', 'Festival', 'Lansering'].map(t => `<option${t === draft.type ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
+        <div class="form-row"><label for="rqType">Typ av event</label><select id="rqType">${EB.EVENT_TYPES.map(t => `<option${t === draft.type ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
         <div class="form-row"><label for="rqDate">Datum</label><input id="rqDate" type="date" value="${esc(draft.date)}"></div>
         <div class="form-row"><label for="rqGuests">Antal gäster</label><input id="rqGuests" type="number" min="1" value="${esc(draft.guests)}"></div>
         <div class="form-row"><label for="rqCity">Ort</label><input id="rqCity" value="${esc(draft.city)}"></div>
       </div>
       <div class="form-row"><label for="rqMsg">Något mer vi bör veta?</label><textarea id="rqMsg" rows="3" placeholder="T.ex. bygg dagen innan, lastkaj saknas">${esc(draft.msg)}</textarea></div>
+      <div class="form-2">
+        <div class="form-row"><label for="rqName">Ditt namn</label><input id="rqName" autocomplete="name" value="${esc(draft.name)}"></div>
+        <div class="form-row"><label for="rqCompany">Företag <span class="fine">(valfritt)</span></label><input id="rqCompany" autocomplete="organization" value="${esc(draft.company)}"></div>
+      </div>
+      <div class="form-row"><label for="rqEmail">E-post</label><input id="rqEmail" type="email" autocomplete="email" value="${esc(draft.email)}" placeholder="namn@foretag.se"></div>
+      <p class="fine" id="rqError" hidden style="color:#C23A2B">Fyll i ditt namn och en giltig e-postadress.</p>
       <div class="info">${icon('info')}<span>Du förbinder dig inte till något. Offerterna är gratis och du väljer själv vad du vill boka.</span></div>`;
-    foot.innerHTML = `<button class="btn btn-primary" type="submit" ${items.length ? '' : 'disabled style="opacity:.5;cursor:not-allowed"'}>Skicka till ${items.length} ${items.length === 1 ? 'uthyrare' : 'uthyrare'} ${icon('arrow')}</button>
+    foot.innerHTML = `<button class="btn btn-primary" type="submit" ${items.length ? '' : 'disabled style="opacity:.5;cursor:not-allowed"'}>Skicka till ${items.length} uthyrare ${icon('arrow')}</button>
       <span class="fine" style="text-align:center">Svar inom 36 timmar i snitt</span>`;
-    ['rqType', 'rqDate', 'rqGuests', 'rqCity', 'rqMsg'].forEach(id => {
-      const el = document.getElementById(id), key = { rqType: 'type', rqDate: 'date', rqGuests: 'guests', rqCity: 'city', rqMsg: 'msg' }[id];
-      el.addEventListener('input', () => { draft[key] = el.value; });
-    });
+    Object.keys(FIELDS).forEach(id => { const el = document.getElementById(id); el.addEventListener('input', () => { draft[FIELDS[id]] = el.value; }); });
     const bl = $('#browseLink'); if (bl) bl.addEventListener('click', closeDrawer);
   }
   $('#requestForm').addEventListener('submit', e => {
     e.preventDefault();
-    if (!state.basket.size) return;
-    state.sentCount = state.basket.size; state.sent = true; renderBasket();
+    if (!basket().length) return;
+    const ok = draft.name.trim() && /\S+@\S+\.\S+/.test(draft.email);
+    $('#rqError').hidden = !!ok;
+    if (!ok) { (draft.name.trim() ? $('#rqEmail') : $('#rqName')).focus(); return; }
+    const db = EB.db, email = draft.email.trim().toLowerCase();
+    let c = db.customers.find(x => x.email.toLowerCase() === email);
+    if (!c) {
+      c = { id: EB.uid('c'), company: draft.company.trim() || draft.name.trim(), contact: draft.name.trim(), email, phone: '', city: draft.city.trim(), type: draft.company.trim() ? 'Företag' : 'Privatperson', since: EB.TODAY };
+      db.customers.push(c);
+    }
+    const chosen = db.suppliers.filter(s => basket().includes(s.id));
+    const id = EB.nextReqId();
+    db.requests.push({
+      id, customerId: c.id, title: draft.title.trim() || `${draft.type}, ${c.company}`, type: draft.type, date: draft.date, guests: Number(draft.guests) || 0,
+      city: draft.city.trim(), createdAt: EB.nowIso(), coordinator: null, wants: [...new Set(chosen.map(s => s.cat))], msg: draft.msg.trim(),
+      items: chosen.map(s => ({ id: EB.uid('i'), supplierId: s.id, status: 'utkast', quote: null, sentAt: null, checks: [false, false, false, false], payout: null })),
+      log: [{ at: EB.nowIso(), who: c.contact, text: `Förfrågan skapad via webbplatsen med ${chosen.length} valda uthyrare` }], notes: '', invoice: null,
+    });
+    db.session.customerId = c.id;
+    db.basket = [];
+    state.sent = id; EB.save();
+    renderGrid(); renderBasket();
   });
 
-  // Supplier signup
+  // Ansökan som uthyrare
   $('#signup').addEventListener('submit', e => {
     e.preventDefault();
     const ok = $('#suCompany').value.trim() && /\S+@\S+\.\S+/.test($('#suEmail').value);
     $('#suError').hidden = !!ok;
     if (!ok) return;
+    EB.db.applications.push({ id: EB.uid('a'), company: $('#suCompany').value.trim(), cat: $('#suCat').value, city: $('#suCity').value.trim() || 'Ej angiven', email: $('#suEmail').value.trim(), at: EB.nowIso(), status: 'ny' });
+    EB.save();
     $('#signupFields').hidden = true; $('#signupDone').hidden = false;
   });
   $('#signupAgain').addEventListener('click', () => { $('#signup').reset(); $('#signupFields').hidden = false; $('#signupDone').hidden = true; });
 
-  renderFilters(); renderGrid(); renderSteps('kund'); renderBasket();
+  EB.onChange(src => { if (src === 'remote') { renderCities(); renderGrid(); if (drawer.hidden) renderBasket(); else $('#basketCount').textContent = basket().length; } });
+  renderFilters(); renderGrid(); renderSteps('kund'); renderBasket(); checkHash();
 })();
 </script>
